@@ -1,0 +1,261 @@
+import { pool } from "../config/db";
+
+import { LoginStudentDTO, RegisterStudentDTO } from "../types/auth.types";
+import { comparePassword, hashPassword } from "../utils/password";
+import {
+    generateAccessToken,
+    generateRefreshToken,
+} from "../utils/jwt";
+import { authRepository } from "../repositories/auth.repositories";
+
+class AuthService {
+
+    async registerStudent(data: RegisterStudentDTO) {
+
+        const client = await pool.connect();
+
+        try {
+
+            await client.query("BEGIN");
+
+            // Email Exists
+
+            const emailExists =
+                await authRepository.findUserByEmail(
+                    client,
+                    data.email
+                );
+
+            if (emailExists) {
+                throw new Error("EMAIL_EXISTS");
+            }
+
+            // Enrollment Exists
+
+            const enrollmentExists =
+                await authRepository.findStudentByEnrollment(
+                    client,
+                    data.enrollmentNumber
+                );
+
+            if (enrollmentExists) {
+                throw new Error("ENROLLMENT_EXISTS");
+            }
+
+            // Device Exists
+
+            const deviceExists =
+                await authRepository.findStudentByDeviceId(
+                    client,
+                    data.deviceId
+                );
+
+            if (deviceExists) {
+                throw new Error("DEVICE_EXISTS");
+            }
+
+            // Department Exists
+
+            const department =
+                await authRepository.findDepartment(
+                    client,
+                    data.departmentId
+                );
+
+            if (!department) {
+                throw new Error("INVALID_DEPARTMENT");
+            }
+
+            const passwordHash =
+                await hashPassword(data.password);
+
+            const user =
+                await authRepository.createUser(client, {
+                    name: data.name,
+                    email: data.email,
+                    passwordHash,
+                    role: "student",
+                });
+
+            const student =
+                await authRepository.createStudent(client, {
+                    userId: user.id,
+                    enrollmentNumber: data.enrollmentNumber,
+                    departmentId: data.departmentId,
+                    semester: data.semester,
+                    section: data.section,
+                    rollNumber: data.rollNumber,
+                    deviceId: data.deviceId,
+                });
+
+            const payload = {
+                userId: user.id,
+                studentId: student.id,
+                role: "student",
+            };
+
+            const accessToken =
+                generateAccessToken(payload);
+
+            const refreshToken =
+                generateRefreshToken(payload);
+
+            await authRepository.saveRefreshToken(
+                client,
+                user.id,
+                refreshToken
+            );
+
+            await client.query("COMMIT");
+
+            return {
+
+                success: true,
+
+                message:
+                    "Student registered successfully.",
+
+                student: {
+
+                    id: student.id,
+
+                    name: user.name,
+
+                    email: user.email,
+
+                    enrollmentNumber:
+                        data.enrollmentNumber,
+
+                },
+
+                tokens: {
+
+                    accessToken,
+
+                    refreshToken,
+
+                },
+
+            };
+
+        } catch (error) {
+
+            await client.query("ROLLBACK");
+
+            throw error;
+
+        } finally {
+
+            client.release();
+
+        }
+
+    }
+
+    async loginStudent(data: LoginStudentDTO) {
+
+        const client = await pool.connect();
+
+        try {
+
+            const student =
+                await authRepository.loginStudent(
+                    client,
+                    data.enrollmentNumber
+                );
+
+            if (!student) {
+
+                throw new Error("INVALID_CREDENTIALS");
+
+            }
+
+            if (!student.is_active) {
+
+                throw new Error("ACCOUNT_DISABLED");
+
+            }
+
+            const passwordMatched =
+                await comparePassword(
+                    data.password,
+                    student.password_hash
+                );
+
+            if (!passwordMatched) {
+
+                throw new Error("INVALID_CREDENTIALS");
+
+            }
+
+            if (student.device_id !== data.deviceId) {
+
+                throw new Error("INVALID_DEVICE");
+
+            }
+
+            const payload = {
+
+                userId: student.user_id,
+
+                studentId: student.student_id,
+
+                role: student.role
+
+            };
+
+            const accessToken =
+                generateAccessToken(payload);
+
+            const refreshToken =
+                generateRefreshToken(payload);
+
+            await authRepository.updateRefreshToken(
+
+                client,
+
+                student.user_id,
+
+                refreshToken
+
+            );
+
+            return {
+
+                success: true,
+
+                message: "Login Successful",
+
+                student: {
+
+                    id: student.student_id,
+
+                    name: student.name,
+
+                    email: student.email
+
+                },
+
+                tokens: {
+
+                    accessToken,
+
+                    refreshToken
+
+                }
+
+            };
+
+        }
+
+        finally {
+
+            client.release();
+
+        }
+
+    }
+
+}
+
+export const authService = new AuthService();

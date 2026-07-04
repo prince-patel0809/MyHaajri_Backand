@@ -1,0 +1,46 @@
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import morgan from "morgan";
+import dotenv from "dotenv";
+import { pool } from "./config/db";
+import { errorHandler } from "./middlewares/error.middleware";
+import authrouter from "./routes/auth.routes";
+
+dotenv.config();
+
+const app = express();
+
+app.use(cors());
+app.use(helmet());
+app.use(morgan("dev"));
+app.use(express.json());
+
+
+app.use("/api/auth", authrouter);
+
+
+
+app.get("/db", async (req, res) => {
+    try {
+        const result = await pool
+            .query("SELECT NOW()");
+
+        res.json({
+            success: true,
+            serverTime: result.rows[0].now,
+        });
+    } catch (err) {
+        console.error(err);
+
+        res.status(500).json({
+            success: false,
+            message: "Database connection failed",
+        });
+    }
+});
+
+
+app.use(errorHandler);
+
+export default app;
