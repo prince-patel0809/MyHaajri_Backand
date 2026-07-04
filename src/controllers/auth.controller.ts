@@ -50,6 +50,61 @@ class AuthController {
 
     };
 
+
+    refreshToken = async (
+
+        req: Request,
+
+        res: Response,
+
+        next: NextFunction
+
+    ) => {
+
+        try {
+
+            const { refreshToken } = req.body;
+
+            const result =
+                await authService.refreshToken(
+                    refreshToken
+                );
+
+            return res.status(200).json(result);
+
+        }
+
+        catch (error) {
+
+            next(error);
+
+        }
+
+    };
+
+    logout = async (
+        req: Request,
+        res: Response,
+        next: NextFunction
+    ) => {
+
+        try {
+
+            const { refreshToken } = req.body;
+
+            const result =
+                await authService.logout(refreshToken);
+
+            return res.status(200).json(result);
+
+        } catch (error) {
+
+            next(error);
+
+        }
+
+    };
+
 }
 
 export const authController = new AuthController();

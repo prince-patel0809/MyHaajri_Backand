@@ -66,6 +66,40 @@ export function errorHandler(
 
             });
 
+        case "INVALID_REFRESH_TOKEN":
+
+            return res.status(401).json({
+
+                success: false,
+
+                message: "Invalid refresh token."
+
+            });
+
+        case "REFRESH_TOKEN_EXPIRED":
+
+            return res.status(401).json({
+
+                success: false,
+
+                message: "Refresh token expired."
+
+            });
+
+        case "INVALID_REFRESH_TOKEN":
+
+            return res.status(401).json({
+                success: false,
+                message: "Invalid refresh token."
+            });
+
+        case "REFRESH_TOKEN_EXPIRED":
+
+            return res.status(401).json({
+                success: false,
+                message: "Refresh token expired."
+            });
+
         default:
             return res.status(500).json({
                 success: false,

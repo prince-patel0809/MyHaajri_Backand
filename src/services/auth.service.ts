@@ -7,7 +7,7 @@ import {
     generateRefreshToken,
 } from "../utils/jwt";
 import { authRepository } from "../repositories/auth.repositories";
-
+import jwt from "jsonwebtoken";
 class AuthService {
 
     async registerStudent(data: RegisterStudentDTO) {
@@ -249,6 +249,166 @@ class AuthService {
         }
 
         finally {
+
+            client.release();
+
+        }
+
+    }
+
+    async refreshToken(refreshToken: string) {
+
+        const client = await pool.connect();
+
+        try {
+
+            await client.query("BEGIN");
+
+            // Verify JWT
+
+            const decoded = jwt.verify(
+                refreshToken,
+                process.env.REFRESH_SECRET!
+            ) as any;
+
+            // Check database
+
+            const storedToken =
+                await authRepository.findRefreshToken(
+                    client,
+                    refreshToken
+                );
+
+            if (!storedToken) {
+                throw new Error("INVALID_REFRESH_TOKEN");
+            }
+
+            // Generate payload
+
+            const payload = {
+
+                userId: decoded.userId,
+
+                studentId: decoded.studentId,
+
+                role: decoded.role
+
+            };
+
+            // New Tokens
+
+            const newAccessToken =
+                generateAccessToken(payload);
+
+            const newRefreshToken =
+                generateRefreshToken(payload);
+
+            // Rotation
+
+            await authRepository.deleteRefreshToken(
+                client,
+                refreshToken
+            );
+
+            await authRepository.saveRefreshToken(
+                client,
+                decoded.userId,
+                newRefreshToken
+            );
+
+            await client.query("COMMIT");
+
+            return {
+
+                success: true,
+
+                message: "Token refreshed successfully.",
+
+                tokens: {
+
+                    accessToken: newAccessToken,
+
+                    refreshToken: newRefreshToken
+
+                }
+
+            };
+
+        }
+
+        catch (error) {
+
+            await client.query("ROLLBACK");
+
+            if (
+                error instanceof jwt.TokenExpiredError
+            ) {
+
+                throw new Error("REFRESH_TOKEN_EXPIRED");
+
+            }
+
+            throw error;
+
+        }
+
+        finally {
+
+            client.release();
+
+        }
+
+    }
+
+    async logout(refreshToken: string) {
+
+        const client = await pool.connect();
+
+        try {
+
+            await client.query("BEGIN");
+
+            // Verify refresh token
+            jwt.verify(
+                refreshToken,
+                process.env.REFRESH_SECRET!
+            );
+
+            // Check if token exists
+            const token =
+                await authRepository.findRefreshToken(
+                    client,
+                    refreshToken
+                );
+
+            if (!token) {
+                throw new Error("INVALID_REFRESH_TOKEN");
+            }
+
+            // Delete refresh token
+            await authRepository.deleteRefreshToken(
+                client,
+                refreshToken
+            );
+
+            await client.query("COMMIT");
+
+            return {
+                success: true,
+                message: "Logout successful."
+            };
+
+        } catch (error) {
+
+            await client.query("ROLLBACK");
+
+            if (error instanceof jwt.TokenExpiredError) {
+                throw new Error("REFRESH_TOKEN_EXPIRED");
+            }
+
+            throw error;
+
+        } finally {
 
             client.release();
 

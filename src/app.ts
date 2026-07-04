@@ -6,6 +6,7 @@ import dotenv from "dotenv";
 import { pool } from "./config/db";
 import { errorHandler } from "./middlewares/error.middleware";
 import authrouter from "./routes/auth.routes";
+import router from "./routes/test.routes";
 
 dotenv.config();
 
@@ -15,6 +16,10 @@ app.use(cors());
 app.use(helmet());
 app.use(morgan("dev"));
 app.use(express.json());
+
+// only testing
+app.use("/api/test", router);
+
 
 
 app.use("/api/auth", authrouter);

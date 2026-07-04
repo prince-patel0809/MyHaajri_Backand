@@ -224,6 +224,63 @@ export class AuthRepository {
 
     }
 
+
+    async findRefreshToken(
+        client: PoolClient,
+        token: string
+    ) {
+
+        const result = await client.query(
+            `
+        SELECT
+            id,
+            user_id,
+            token,
+            expires_at
+        FROM refresh_tokens
+        WHERE token = $1
+        `,
+            [token]
+        );
+
+        return result.rows[0];
+
+    }
+
+
+    async deleteRefreshToken(
+        client: PoolClient,
+        token: string
+    ) {
+
+        await client.query(
+            `
+        DELETE FROM refresh_tokens
+        WHERE token = $1
+        `,
+            [token]
+        );
+
+    }
+
+
+    async deleteAllRefreshTokens(
+        client: PoolClient,
+        userId: string
+    ) {
+
+        await client.query(
+            `
+        DELETE FROM refresh_tokens
+        WHERE user_id = $1
+        `,
+            [userId]
+        );
+
+    }
+
+
+
 }
 
 

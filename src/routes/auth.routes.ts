@@ -22,4 +22,14 @@ authrouter.post(
 
 );
 
+authrouter.post(
+    "/refresh-token",
+    authController.refreshToken
+);
+
+authrouter.post(
+    "/logout",
+    authController.logout
+);
+
 export default authrouter;
