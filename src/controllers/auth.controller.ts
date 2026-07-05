@@ -163,6 +163,36 @@ class AuthController {
 
     };
 
+
+    resetPassword = async (
+        req: Request,
+        res: Response,
+        next: NextFunction
+    ) => {
+
+        try {
+
+            const {
+                resetToken,
+                newPassword
+            } = req.body;
+
+            const result =
+                await authService.resetPassword(
+                    resetToken,
+                    newPassword
+                );
+
+            return res.status(200).json(result);
+
+        } catch (error) {
+
+            next(error);
+
+        }
+
+    };
+
 }
 
 export const authController = new AuthController();

@@ -42,4 +42,9 @@ authrouter.post(
     authController.verifyOTP
 );
 
+authrouter.post(
+    "/reset-password",
+    authController.resetPassword
+);
+
 export default authrouter;

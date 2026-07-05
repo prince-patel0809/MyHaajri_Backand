@@ -18,3 +18,22 @@ export function generateRefreshToken(payload: object): string {
 
     return jwt.sign(payload, REFRESH_SECRET, options);
 }
+
+export function generatePasswordResetToken(userId: string) {
+
+    return jwt.sign(
+        { userId },
+        process.env.PASSWORD_RESET_SECRET!,
+        { expiresIn: "10m" }
+    );
+
+}
+
+export function verifyPasswordResetToken(token: string) {
+
+    return jwt.verify(
+        token,
+        process.env.PASSWORD_RESET_SECRET!
+    ) as { userId: string };
+
+}

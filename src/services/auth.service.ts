@@ -4,13 +4,16 @@ import { LoginStudentDTO, RegisterStudentDTO } from "../types/auth.types";
 import { comparePassword, hashPassword } from "../utils/password";
 import {
     generateAccessToken,
+    generatePasswordResetToken,
     generateRefreshToken,
+    verifyPasswordResetToken,
 } from "../utils/jwt";
 import { authRepository } from "../repositories/auth.repositories";
 import jwt from "jsonwebtoken";
 import { generateOTP } from "../utils/otp";
 import { compareHash, hashValue } from "../utils/hash";
 import { sendOTPEmail } from "../utils/mail";
+import bcrypt from "bcrypt";
 class AuthService {
 
     async registerStudent(data: RegisterStudentDTO) {
@@ -497,6 +500,7 @@ class AuthService {
 
         try {
 
+
             await client.query("BEGIN");
 
             const user =
@@ -504,6 +508,7 @@ class AuthService {
                     client,
                     email
                 );
+            const resetToken = generatePasswordResetToken(user.id);
 
             if (!user) {
                 throw new Error("INVALID_OTP");
@@ -548,7 +553,8 @@ class AuthService {
 
                 success: true,
 
-                message: "OTP verified successfully."
+                message: "OTP verified successfully.",
+                resetToken: resetToken
 
             };
 
@@ -563,6 +569,54 @@ class AuthService {
         }
 
         finally {
+
+            client.release();
+
+        }
+
+    }
+
+    async resetPassword(
+        resetToken: string,
+        newPassword: string
+    ) {
+
+        const client = await pool.connect();
+
+        try {
+
+            await client.query("BEGIN");
+
+            const payload =
+                verifyPasswordResetToken(resetToken);
+
+            const passwordHash =
+                await bcrypt.hash(newPassword, 10);
+
+            await authRepository.updatePassword(
+                client,
+                payload.userId,
+                passwordHash
+            );
+
+            await authRepository.deleteAllRefreshTokens(
+                client,
+                payload.userId
+            );
+
+            await client.query("COMMIT");
+
+            return {
+                success: true,
+                message: "Password reset successfully. Please login again."
+            };
+
+        } catch (error) {
+
+            await client.query("ROLLBACK");
+            throw error;
+
+        } finally {
 
             client.release();
 

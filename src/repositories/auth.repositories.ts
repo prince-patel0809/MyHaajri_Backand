@@ -382,6 +382,41 @@ export class AuthRepository {
 
     }
 
+    async updatePassword(
+        client: PoolClient,
+        userId: string,
+        passwordHash: string
+    ) {
+
+        await client.query(
+            `
+        UPDATE users
+        SET
+            password_hash = $1,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = $2
+        `,
+            [passwordHash, userId]
+        );
+
+    }
+
+    async deleteAllRefreshToken(
+        client: PoolClient,
+        userId: string
+    ) {
+
+        await client.query(
+            `
+        DELETE FROM refresh_tokens
+        WHERE user_id = $1
+        `,
+            [userId]
+        );
+
+    }
+
+
 }
 
 
