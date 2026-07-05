@@ -32,4 +32,14 @@ authrouter.post(
     authController.logout
 );
 
+authrouter.post(
+    "/forgot-password",
+    authController.forgotPassword
+);
+
+authrouter.post(
+    "/verify-otp",
+    authController.verifyOTP
+);
+
 export default authrouter;

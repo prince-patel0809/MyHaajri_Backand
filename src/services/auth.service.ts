@@ -8,6 +8,9 @@ import {
 } from "../utils/jwt";
 import { authRepository } from "../repositories/auth.repositories";
 import jwt from "jsonwebtoken";
+import { generateOTP } from "../utils/otp";
+import { compareHash, hashValue } from "../utils/hash";
+import { sendOTPEmail } from "../utils/mail";
 class AuthService {
 
     async registerStudent(data: RegisterStudentDTO) {
@@ -409,6 +412,157 @@ class AuthService {
             throw error;
 
         } finally {
+
+            client.release();
+
+        }
+
+    }
+
+    async forgotPassword(email: string) {
+
+        const client = await pool.connect();
+
+        try {
+
+            await client.query("BEGIN");
+
+            const user =
+                await authRepository.findUserEmail(
+                    client,
+                    email
+                );
+
+            // Security: Don't reveal if the email exists
+            if (!user) {
+
+                await client.query("COMMIT");
+
+                return {
+                    success: true,
+                    message:
+                        "If an account with this email exists, an OTP has been sent."
+                };
+
+            }
+
+            const otp = generateOTP();
+
+            const otpHash = await hashValue(otp);
+
+            await authRepository.deletePreviousOTP(
+                client,
+                user.id
+            );
+
+            await authRepository.saveOTP(
+                client,
+                user.id,
+                otpHash
+            );
+
+            await sendOTPEmail(
+                user.email,
+                user.name,
+                otp
+            );
+
+            await client.query("COMMIT");
+
+            return {
+                success: true,
+                message:
+                    "If an account with this email exists, an OTP has been sent."
+            };
+
+        } catch (error) {
+
+            await client.query("ROLLBACK");
+            throw error;
+
+        } finally {
+
+            client.release();
+
+        }
+
+    }
+
+    async verifyOTP(
+        email: string,
+        otp: string
+    ) {
+
+        const client = await pool.connect();
+
+        try {
+
+            await client.query("BEGIN");
+
+            const user =
+                await authRepository.findUserByEmail(
+                    client,
+                    email
+                );
+
+            if (!user) {
+                throw new Error("INVALID_OTP");
+            }
+
+            const record =
+                await authRepository.getLatestOTP(
+                    client,
+                    user.id
+                );
+
+            if (!record) {
+                throw new Error("INVALID_OTP");
+            }
+
+            if (record.is_used) {
+                throw new Error("OTP_ALREADY_USED");
+            }
+
+            if (new Date() > record.expires_at) {
+                throw new Error("OTP_EXPIRED");
+            }
+
+            const matched =
+                await compareHash(
+                    otp,
+                    record.otp_hash
+                );
+
+            if (!matched) {
+                throw new Error("INVALID_OTP");
+            }
+
+            await authRepository.markOTPUsed(
+                client,
+                record.id
+            );
+
+            await client.query("COMMIT");
+
+            return {
+
+                success: true,
+
+                message: "OTP verified successfully."
+
+            };
+
+        }
+
+        catch (error) {
+
+            await client.query("ROLLBACK");
+
+            throw error;
+
+        }
+
+        finally {
 
             client.release();
 

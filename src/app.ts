@@ -7,6 +7,7 @@ import { pool } from "./config/db";
 import { errorHandler } from "./middlewares/error.middleware";
 import authrouter from "./routes/auth.routes";
 import router from "./routes/test.routes";
+import studentRoutes from "./routes/student.routes";
 
 dotenv.config();
 
@@ -21,10 +22,12 @@ app.use(express.json());
 app.use("/api/test", router);
 
 
-
+// auth routes
 app.use("/api/auth", authrouter);
 
 
+// student protected routes
+app.use("/api/student", studentRoutes);
 
 app.get("/db", async (req, res) => {
     try {

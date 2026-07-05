@@ -100,6 +100,47 @@ export function errorHandler(
                 message: "Refresh token expired."
             });
 
+        case "STUDENT_NOT_FOUND":
+
+            return res.status(404).json({
+
+                success: false,
+
+                message: "Student not found."
+
+            });
+
+
+        case "INVALID_OTP":
+
+            return res.status(400).json({
+
+                success: false,
+
+                message: "Invalid OTP."
+
+            });
+
+        case "OTP_EXPIRED":
+
+            return res.status(400).json({
+
+                success: false,
+
+                message: "OTP has expired."
+
+            });
+
+        case "OTP_ALREADY_USED":
+
+            return res.status(400).json({
+
+                success: false,
+
+                message: "OTP has already been used."
+
+            });
+
         default:
             return res.status(500).json({
                 success: false,

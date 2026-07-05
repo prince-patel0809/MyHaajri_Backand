@@ -279,7 +279,108 @@ export class AuthRepository {
 
     }
 
+    async findUserEmail(
+        client: PoolClient,
+        email: string
+    ) {
 
+        const result = await client.query(
+            `
+        SELECT
+            id,
+            name,
+            email
+        FROM users
+        WHERE email = $1
+        `,
+            [email]
+        );
+
+        return result.rows[0];
+
+    }
+
+    async deletePreviousOTP(
+        client: PoolClient,
+        userId: string
+    ) {
+
+        await client.query(
+            `
+        DELETE FROM password_reset_tokens
+        WHERE user_id = $1
+        `,
+            [userId]
+        );
+
+    }
+
+    async saveOTP(
+        client: PoolClient,
+        userId: string,
+        otpHash: string
+    ) {
+
+        await client.query(
+            `
+        INSERT INTO password_reset_tokens
+        (
+            user_id,
+            otp_hash,
+            expires_at
+        )
+
+        VALUES
+        (
+            $1,
+            $2,
+            NOW() + INTERVAL '10 minutes'
+        )
+        `,
+            [userId, otpHash]
+        );
+
+    }
+
+    async getLatestOTP(
+        client: PoolClient,
+        userId: string
+    ) {
+
+        const result = await client.query(
+            `
+        SELECT
+            id,
+            otp_hash,
+            expires_at,
+            is_used
+        FROM password_reset_tokens
+        WHERE user_id = $1
+        ORDER BY created_at DESC
+        LIMIT 1
+        `,
+            [userId]
+        );
+
+        return result.rows[0];
+
+    }
+
+    async markOTPUsed(
+        client: PoolClient,
+        otpId: string
+    ) {
+
+        await client.query(
+            `
+        UPDATE password_reset_tokens
+        SET is_used = TRUE
+        WHERE id = $1
+        `,
+            [otpId]
+        );
+
+    }
 
 }
 

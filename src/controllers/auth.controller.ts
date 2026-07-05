@@ -105,6 +105,64 @@ class AuthController {
 
     };
 
+    forgotPassword = async (
+        req: Request,
+        res: Response,
+        next: NextFunction
+    ) => {
+
+        try {
+
+            const { email } = req.body;
+
+            const result =
+                await authService.forgotPassword(email);
+
+            return res.status(200).json(result);
+
+        } catch (error) {
+
+            next(error);
+
+        }
+
+    };
+
+
+    verifyOTP = async (
+        req: Request,
+        res: Response,
+        next: NextFunction
+    ) => {
+
+        try {
+
+            const {
+
+                email,
+
+                otp
+
+            } = req.body;
+
+            const result =
+                await authService.verifyOTP(
+                    email,
+                    otp
+                );
+
+            return res.status(200).json(result);
+
+        }
+
+        catch (error) {
+
+            next(error);
+
+        }
+
+    };
+
 }
 
 export const authController = new AuthController();
