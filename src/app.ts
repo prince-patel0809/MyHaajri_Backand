@@ -8,6 +8,7 @@ import { errorHandler } from "./middlewares/error.middleware";
 import authrouter from "./routes/auth.routes";
 import router from "./routes/test.routes";
 import studentRoutes from "./routes/student.routes";
+import DepartmentRouter from "./routes/department.routes";
 
 dotenv.config();
 
@@ -28,6 +29,9 @@ app.use("/api/auth", authrouter);
 
 // student protected routes
 app.use("/api/student", studentRoutes);
+
+// Department routes
+app.use("/api/department", DepartmentRouter);
 
 app.get("/db", async (req, res) => {
     try {
