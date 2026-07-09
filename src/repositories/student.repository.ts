@@ -195,6 +195,41 @@ class StudentRepository {
     }
 
 
+    async getNotifications(
+        client: PoolClient,
+        userId: string
+    ) {
+
+        const query = `
+        SELECT
+
+            id,
+
+            title,
+
+            message,
+
+            is_read,
+
+            created_at
+
+        FROM notifications
+
+        WHERE user_id = $1
+
+        ORDER BY created_at DESC;
+    `;
+
+        const result = await client.query(
+            query,
+            [userId]
+        );
+
+        return result.rows;
+
+    }
+
+
 }
 
 export const studentRepository = new StudentRepository();

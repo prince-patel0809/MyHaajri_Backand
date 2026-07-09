@@ -241,6 +241,48 @@ class StudentService {
 
     }
 
+    async getNotifications(userId: string) {
+
+        const client = await pool.connect();
+
+        try {
+
+            const notifications =
+                await studentRepository.getNotifications(
+                    client,
+                    userId
+                );
+
+            return {
+
+                success: true,
+
+                message: "Notifications fetched successfully.",
+
+                data: notifications.map(notification => ({
+
+                    id: notification.id,
+
+                    title: notification.title,
+
+                    message: notification.message,
+
+                    isRead: notification.is_read,
+
+                    createdAt: notification.created_at
+
+                }))
+
+            };
+
+        } finally {
+
+            client.release();
+
+        }
+
+    }
+
 
 }
 

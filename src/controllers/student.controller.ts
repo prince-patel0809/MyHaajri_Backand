@@ -83,6 +83,30 @@ class StudentController {
     };
 
 
+    getNotifications = async (
+        req: Request,
+        res: Response,
+        next: NextFunction
+    ) => {
+
+        try {
+
+            const result =
+                await studentService.getNotifications(
+                    req.user!.userId
+                );
+
+            return res.status(200).json(result);
+
+        } catch (error) {
+
+            next(error);
+
+        }
+
+    };
+
+
 }
 
 export const studentController =

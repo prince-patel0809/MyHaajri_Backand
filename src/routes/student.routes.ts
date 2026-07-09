@@ -33,4 +33,11 @@ studentRoutes.get(
     studentController.getAttendance
 );
 
+studentRoutes.get(
+    "/notifications",
+    authenticate,
+    authorize(["student"]),
+    studentController.getNotifications
+);
+
 export default studentRoutes;
