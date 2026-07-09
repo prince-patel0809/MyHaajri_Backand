@@ -4,41 +4,42 @@ class StudentRepository {
 
     async getStudentProfile(
         client: PoolClient,
-        studentId: string
+        userId: string
     ) {
 
         const result = await client.query(
             `
-            SELECT
+        SELECT
 
-                s.id,
-                s.enrollment_number,
-                s.semester,
-                s.section,
-                s.roll_number,
-                s.device_id,
-                s.created_at,
+            s.id AS student_id,
 
-                u.name,
-                u.email,
-                u.profile_image,
-                u.is_verified,
-                u.is_active,
+            s.enrollment_number,
+            s.semester,
+            s.section,
+            s.roll_number,
+            s.device_id,
+            s.created_at,
 
-                d.department_name,
-                d.department_code
+            u.name,
+            u.email,
+            u.profile_image,
+            u.is_verified,
+            u.is_active,
 
-            FROM students s
+            d.department_name,
+            d.department_code
 
-            INNER JOIN users u
-                ON s.user_id = u.id
+        FROM students s
 
-            INNER JOIN departments d
-                ON s.department_id = d.id
+        INNER JOIN users u
+            ON s.user_id = u.id
 
-            WHERE s.id = $1
-            `,
-            [studentId]
+        INNER JOIN departments d
+            ON s.department_id = d.id
+
+        WHERE u.id = $1
+        `,
+            [userId]
         );
 
         return result.rows[0];
@@ -140,6 +141,57 @@ class StudentRepository {
         );
 
         return result.rows[0];
+    }
+
+
+    async getAttendanceHistory(
+        client: PoolClient,
+        studentId: string
+    ) {
+
+        const query = `
+        SELECT
+
+            a.id,
+
+            a.status,
+
+            a.marked_at,
+
+            ls.start_time,
+
+            ls.end_time,
+
+            sb.subject_name,
+
+            u.name AS faculty_name
+
+        FROM attendance a
+
+        INNER JOIN lecture_sessions ls
+            ON a.lecture_id = ls.id
+
+        INNER JOIN subjects sb
+            ON ls.subject_id = sb.id
+
+        INNER JOIN faculty f
+            ON ls.faculty_id = f.id
+
+        INNER JOIN users u
+            ON f.user_id = u.id
+
+        WHERE a.student_id = $1
+
+        ORDER BY a.marked_at DESC;
+    `;
+
+        const result = await client.query(
+            query,
+            [studentId]
+        );
+
+        return result.rows;
+
     }
 
 

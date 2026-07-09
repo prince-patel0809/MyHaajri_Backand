@@ -18,7 +18,7 @@ class StudentController {
 
             const result =
                 await studentService.getProfile(
-                    req.user!.studentId!
+                    req.user!.userId
                 );
 
             return res.status(200).json(result);
@@ -48,9 +48,31 @@ class StudentController {
 
 
 
-            const result = await studentService.getDashboard(req.user!.studentId!);
+            const result = await studentService.getDashboard(req.user!.userId);
 
             res.status(200).json(result);
+
+        } catch (error) {
+
+            next(error);
+
+        }
+
+    };
+
+    getAttendance = async (
+        req: Request,
+        res: Response,
+        next: NextFunction
+    ) => {
+
+        try {
+
+
+
+            const result = await studentService.getAttendance(req.user!.userId);
+
+            return res.status(200).json(result);
 
         } catch (error) {
 

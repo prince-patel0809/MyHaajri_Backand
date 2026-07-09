@@ -70,7 +70,7 @@ class StudentService {
     }
 
 
-    async getDashboard(userId: string) {
+    async getDashboard(studentId: string) {
 
         const client = await pool.connect();
 
@@ -80,7 +80,7 @@ class StudentService {
             const student =
                 await studentRepository.getStudentProfile(
                     client,
-                    userId
+                    studentId
                 );
 
             if (!student) {
@@ -122,7 +122,7 @@ class StudentService {
             const notification =
                 await studentRepository.getNotificationCount(
                     client,
-                    userId
+                    studentId
                 );
 
             return {
@@ -177,6 +177,60 @@ class StudentService {
 
                 }
 
+            };
+
+        } finally {
+
+            client.release();
+
+        }
+
+    }
+
+    async getAttendance(userId: string) {
+
+        const client = await pool.connect();
+
+        try {
+
+            const student = await studentRepository.getStudentProfile(
+                client,
+                userId
+            );
+
+            if (!student) {
+                throw new Error("Student not found.");
+            }
+
+            const summary = await studentRepository.getAttendanceSummary(
+                client,
+                student.student_id
+            );
+
+            const records = await studentRepository.getAttendanceHistory(
+                client,
+                student.student_id
+            );
+
+            const totalLectures = Number(summary.total) || 0;
+            const present = Number(summary.present) || 0;
+            const absent = Number(summary.absent) || 0;
+
+            const percentage =
+                totalLectures === 0
+                    ? 0
+                    : Number(((present / totalLectures) * 100).toFixed(2));
+
+            return {
+                success: true,
+                message: "Attendance fetched successfully.",
+                data: {
+                    overallPercentage: percentage,
+                    present,
+                    absent,
+                    totalLectures,
+                    records
+                }
             };
 
         } finally {
