@@ -69,6 +69,125 @@ class StudentService {
 
     }
 
+
+    async getDashboard(userId: string) {
+
+        const client = await pool.connect();
+
+        try {
+
+            // Student Profile
+            const student =
+                await studentRepository.getStudentProfile(
+                    client,
+                    userId
+                );
+
+            if (!student) {
+                throw new Error("Student not found.");
+            }
+
+            // Attendance Summary
+            const attendance =
+                await studentRepository.getAttendanceSummary(
+                    client,
+                    student.student_id
+                );
+
+            const totalLectures =
+                Number(attendance.total) || 0;
+
+            const present =
+                Number(attendance.present) || 0;
+
+            const absent =
+                Number(attendance.absent) || 0;
+
+            const percentage =
+                totalLectures === 0
+                    ? 0
+                    : Number(
+                        (
+                            (present / totalLectures) * 100
+                        ).toFixed(2)
+                    );
+
+            // Today's Lectures
+            const todayLectures =
+                await studentRepository.getTodayLectures(
+                    client
+                );
+
+            // Notification Count
+            const notification =
+                await studentRepository.getNotificationCount(
+                    client,
+                    userId
+                );
+
+            return {
+
+                success: true,
+
+                message: "Dashboard fetched successfully.",
+
+                data: {
+
+                    student: {
+
+                        id: student.student_id,
+
+                        name: student.name,
+
+                        email: student.email,
+
+                        enrollmentNumber:
+                            student.enrollment_number,
+
+                        department:
+                            student.department_name,
+
+                        semester:
+                            student.semester,
+
+                        section:
+                            student.section,
+
+                        rollNumber:
+                            student.roll_number
+
+                    },
+
+                    attendance: {
+
+                        present,
+
+                        absent,
+
+                        totalLectures,
+
+                        percentage
+
+                    },
+
+                    todayLectures,
+
+                    notifications:
+                        Number(notification.count) || 0
+
+                }
+
+            };
+
+        } finally {
+
+            client.release();
+
+        }
+
+    }
+
+
 }
 
 export const studentService = new StudentService();

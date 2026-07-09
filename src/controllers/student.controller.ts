@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { studentService } from "../services/student.service";
 
+
 class StudentController {
 
     getProfile = async (
@@ -31,6 +32,34 @@ class StudentController {
         }
 
     };
+
+
+
+    /**
+    * GET /api/student/dashboard
+    */
+    getDashboard = async (
+        req: Request,
+        res: Response,
+        next: NextFunction
+    ): Promise<void> => {
+
+        try {
+
+
+
+            const result = await studentService.getDashboard(req.user!.studentId!);
+
+            res.status(200).json(result);
+
+        } catch (error) {
+
+            next(error);
+
+        }
+
+    };
+
 
 }
 

@@ -45,6 +45,104 @@ class StudentRepository {
 
     }
 
+
+
+
+    async getAttendanceSummary(
+        client: PoolClient,
+        studentId: string
+    ) {
+
+        const query = `
+        SELECT
+
+            COUNT(*) AS total,
+
+            COUNT(*) FILTER (
+                WHERE status = 'Present'
+            ) AS present,
+
+            COUNT(*) FILTER (
+                WHERE status = 'Absent'
+            ) AS absent
+
+        FROM attendance
+
+        WHERE student_id = $1;
+    `;
+
+        const result = await client.query(
+            query,
+            [studentId]
+        );
+
+        return result.rows[0];
+    }
+
+
+    async getTodayLectures(
+        client: PoolClient
+    ) {
+
+        const query = `
+        SELECT
+
+            ls.id,
+
+            sb.subject_name,
+
+            u.name AS faculty_name,
+
+            ls.start_time,
+
+            ls.end_time,
+
+            ls.status
+
+        FROM lecture_sessions ls
+
+        INNER JOIN subjects sb
+            ON ls.subject_id = sb.id
+
+        INNER JOIN faculty f
+            ON ls.faculty_id = f.id
+
+        INNER JOIN users u
+            ON f.user_id = u.id
+
+        WHERE DATE(ls.start_time) = CURRENT_DATE
+
+        ORDER BY ls.start_time;
+    `;
+
+        const result = await client.query(query);
+
+        return result.rows;
+    }
+
+
+    async getNotificationCount(
+        client: PoolClient,
+        userId: string
+    ) {
+
+        const query = `
+        SELECT
+            COUNT(*)::int AS count
+        FROM notifications
+        WHERE user_id = $1
+        AND is_read = false;
+    `;
+
+        const result = await client.query(
+            query,
+            [userId]
+        );
+
+        return result.rows[0];
+    }
+
+
 }
 
 export const studentRepository = new StudentRepository();

@@ -19,4 +19,11 @@ studentRoutes.get(
 
 );
 
+studentRoutes.get(
+    "/dashboard",
+    authenticate,
+    authorize(["student"]),
+    studentController.getDashboard
+);
+
 export default studentRoutes;

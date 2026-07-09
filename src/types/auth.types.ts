@@ -1,3 +1,4 @@
+import { Request } from "express";
 export interface RegisterStudentDTO {
     name: string;
     email: string;
@@ -15,3 +16,4 @@ export interface LoginStudentDTO {
     password: string;
     deviceId: string;
 }
+
