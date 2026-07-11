@@ -284,6 +284,123 @@ class StudentService {
     }
 
 
+    async getTodayLectures(userId: string) {
+
+        const client = await pool.connect();
+
+        try {
+
+            const lectures =
+                await studentRepository.getTodayLecture(
+                    client,
+                    userId
+                );
+
+            return {
+
+                success: true,
+
+                message: "Today's lectures fetched successfully.",
+
+                data: lectures.map(lecture => ({
+
+                    lectureId: lecture.lecture_id,
+
+                    subjectName: lecture.subject_name,
+
+                    subjectCode: lecture.subject_code,
+
+                    facultyName: lecture.faculty_name,
+
+                    semester: lecture.semester,
+
+                    section: lecture.section,
+
+                    startTime: lecture.start_time,
+
+                    endTime: lecture.end_time,
+
+                    status: lecture.status
+
+                }))
+
+            };
+
+        } finally {
+
+            client.release();
+
+        }
+
+    }
+
+    async getSubjects(userId: string) {
+
+        const client = await pool.connect();
+
+        try {
+
+            const student =
+                await studentRepository.getStudentProfile(
+                    client,
+                    userId
+                );
+
+            if (!student) {
+                throw new Error("STUDENT_NOT_FOUND");
+            }
+
+            const subjects =
+                await studentRepository.getSubjectAttendance(
+                    client,
+                    student.student_id
+                );
+
+            return {
+
+                success: true,
+
+                message: "Subject attendance fetched successfully.",
+
+                data: subjects.map(subject => ({
+
+                    subjectId: subject.subject_id,
+
+                    subjectName: subject.subject_name,
+
+                    subjectCode: subject.subject_code,
+
+                    present: Number(subject.present),
+
+                    absent: Number(subject.absent),
+
+                    totalLectures: Number(subject.total_lectures),
+
+                    percentage:
+                        Number(subject.total_lectures) === 0
+                            ? 0
+                            : Number(
+                                (
+                                    Number(subject.present) /
+                                    Number(subject.total_lectures)
+                                ) * 100
+                            ).toFixed(2)
+
+                }))
+
+            };
+
+        }
+
+        finally {
+
+            client.release();
+
+        }
+
+    }
+
+
 }
 
 export const studentService = new StudentService();

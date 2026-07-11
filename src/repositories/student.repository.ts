@@ -230,6 +230,118 @@ class StudentRepository {
     }
 
 
+    async getTodayLecture(
+        client: PoolClient,
+        userId: string
+    ) {
+
+        const query = `
+        SELECT
+
+            ls.id AS lecture_id,
+
+            sb.subject_name,
+            sb.subject_code,
+
+            u.name AS faculty_name,
+
+            ls.semester,
+            ls.section,
+
+            ls.start_time,
+            ls.end_time,
+
+            ls.status
+
+        FROM lecture_sessions ls
+
+        INNER JOIN subjects sb
+            ON ls.subject_id = sb.id
+
+        INNER JOIN faculty f
+            ON ls.faculty_id = f.id
+
+        INNER JOIN users u
+            ON f.user_id = u.id
+
+        INNER JOIN students st
+            ON st.department_id = ls.department_id
+
+        WHERE
+
+            st.user_id = $1
+
+            AND st.semester = ls.semester
+
+            AND st.section = ls.section
+
+            AND DATE(ls.start_time)=CURRENT_DATE
+
+        ORDER BY ls.start_time ASC;
+    `;
+
+        const result = await client.query(
+            query,
+            [userId]
+        );
+
+        return result.rows;
+
+    }
+
+
+    async getSubjectAttendance(
+        client: PoolClient,
+        studentId: string
+    ) {
+
+        const query = `
+        SELECT
+
+            sb.id AS subject_id,
+
+            sb.subject_name,
+
+            sb.subject_code,
+
+            COUNT(a.id) AS total_lectures,
+
+            COUNT(*) FILTER(
+                WHERE a.status = 'Present'
+            ) AS present,
+
+            COUNT(*) FILTER(
+                WHERE a.status = 'Absent'
+            ) AS absent
+
+        FROM attendance a
+
+        INNER JOIN lecture_sessions ls
+            ON a.lecture_id = ls.id
+
+        INNER JOIN subjects sb
+            ON ls.subject_id = sb.id
+
+        WHERE a.student_id = $1
+
+        GROUP BY
+            sb.id,
+            sb.subject_name,
+            sb.subject_code
+
+        ORDER BY sb.subject_name;
+    `;
+
+        const result = await client.query(
+            query,
+            [studentId]
+        );
+
+        return result.rows;
+
+    }
+
+
 }
 
 export const studentRepository = new StudentRepository();

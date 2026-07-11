@@ -40,4 +40,18 @@ studentRoutes.get(
     studentController.getNotifications
 );
 
+studentRoutes.get(
+    "/today-lectures",
+    authenticate,
+    authorize(["student"]),
+    studentController.getTodayLectures
+);
+
+studentRoutes.get(
+    "/subjects",
+    authenticate,
+    authorize(["student"]),
+    studentController.getSubjects
+);
+
 export default studentRoutes;
