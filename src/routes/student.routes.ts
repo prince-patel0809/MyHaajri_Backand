@@ -26,32 +26,5 @@ studentRoutes.get(
     studentController.getDashboard
 );
 
-studentRoutes.get(
-    "/attendance",
-    authenticate,
-    authorize(["student"]),
-    studentController.getAttendance
-);
-
-studentRoutes.get(
-    "/notifications",
-    authenticate,
-    authorize(["student"]),
-    studentController.getNotifications
-);
-
-studentRoutes.get(
-    "/today-lectures",
-    authenticate,
-    authorize(["student"]),
-    studentController.getTodayLectures
-);
-
-studentRoutes.get(
-    "/subjects",
-    authenticate,
-    authorize(["student"]),
-    studentController.getSubjects
-);
 
 export default studentRoutes;

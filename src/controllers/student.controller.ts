@@ -60,101 +60,13 @@ class StudentController {
 
     };
 
-    getAttendance = async (
-        req: Request,
-        res: Response,
-        next: NextFunction
-    ) => {
-
-        try {
 
 
 
-            const result = await studentService.getAttendance(req.user!.userId);
-
-            return res.status(200).json(result);
-
-        } catch (error) {
-
-            next(error);
-
-        }
-
-    };
 
 
-    getNotifications = async (
-        req: Request,
-        res: Response,
-        next: NextFunction
-    ) => {
 
-        try {
 
-            const result =
-                await studentService.getNotifications(
-                    req.user!.userId
-                );
-
-            return res.status(200).json(result);
-
-        } catch (error) {
-
-            next(error);
-
-        }
-
-    };
-
-    getTodayLectures = async (
-        req: Request,
-        res: Response,
-        next: NextFunction
-    ) => {
-
-        try {
-
-            const result =
-                await studentService.getTodayLectures(
-                    req.user!.userId
-                );
-
-            return res.status(200).json(result);
-
-        }
-
-        catch (error) {
-
-            next(error);
-
-        }
-
-    };
-
-    getSubjects = async (
-        req: Request,
-        res: Response,
-        next: NextFunction
-    ) => {
-
-        try {
-
-            const result =
-                await studentService.getSubjects(
-                    req.user!.userId
-                );
-
-            return res.status(200).json(result);
-
-        }
-
-        catch (error) {
-
-            next(error);
-
-        }
-
-    };
 
 
 }
