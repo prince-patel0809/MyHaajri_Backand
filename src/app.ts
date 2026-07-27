@@ -9,6 +9,7 @@ import authrouter from "./routes/auth.routes";
 import router from "./routes/test.routes";
 import studentRoutes from "./routes/student.routes";
 import DepartmentRouter from "./routes/department.routes";
+import FacultyRouter from "./routes/faculty.routes";
 
 dotenv.config();
 
@@ -32,6 +33,9 @@ app.use("/api/student", studentRoutes);
 
 // Department routes
 app.use("/api/department", DepartmentRouter);
+
+// faculty routes
+app.use("/api/faculty", FacultyRouter);
 
 app.get("/db", async (req, res) => {
     try {

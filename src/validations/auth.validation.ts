@@ -52,6 +52,31 @@ export const loginStudentSchema = z.object({
 
 });
 
+export const registerFacultySchema = z.object({
+
+    name: z.string()
+        .min(3, "Name must be at least 3 characters"),
+
+    email: z.string()
+        .email("Invalid email"),
+
+    password: z.string()
+        .min(6, "Password must be at least 6 characters"),
+
+    employeeId: z.string()
+        .min(3, "Employee ID is required"),
+
+    departmentId: z.string()
+        .uuid("Invalid Department ID"),
+
+    designation: z.string()
+        .min(2, "Designation is required")
+
+});
+
+export type RegisterFacultyInput =
+    z.infer<typeof registerFacultySchema>;
+
 export type LoginStudentInput =
     z.infer<typeof loginStudentSchema>;
 
