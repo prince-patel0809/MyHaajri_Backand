@@ -9,4 +9,6 @@ FacultyRouter.post(
     facultyController.register
 );
 
+FacultyRouter.post("/login", facultyController.login);
+
 export default FacultyRouter;

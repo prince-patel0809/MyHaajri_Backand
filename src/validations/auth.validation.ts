@@ -74,6 +74,13 @@ export const registerFacultySchema = z.object({
 
 });
 
+export const loginFacultySchema = z.object({
+    email: z.string().email("Invalid email"),
+    password: z.string().min(6, "Password must be at least 6 characters")
+});
+
+export type LoginFacultyInput = z.infer<typeof loginFacultySchema>;
+
 export type RegisterFacultyInput =
     z.infer<typeof registerFacultySchema>;
 

@@ -1,5 +1,5 @@
 import bcrypt from "bcrypt";
-import { RegisterFacultyInput, registerFacultySchema } from "../validations/auth.validation";
+import { loginFacultySchema, RegisterFacultyInput, registerFacultySchema } from "../validations/auth.validation";
 import { pool } from "../config/db";
 import facultyRepository from "../repositories/faculty.repository";
 import { generateAccessToken, generateRefreshToken } from "../utils/jwt";
@@ -115,6 +115,81 @@ class FacultyService {
         }
 
     }
+
+
+    async login(data: any) {
+
+        const validatedData = loginFacultySchema.parse(data);
+
+        const client = await pool.connect();
+
+        try {
+
+            const faculty =
+                await facultyRepository.findFacultyByEmail(
+                    client,
+                    validatedData.email
+                );
+
+            if (!faculty) {
+                throw new Error("Invalid email or password.");
+            }
+
+            const isMatch = await bcrypt.compare(
+                validatedData.password,
+                faculty.password_hash
+            );
+
+            if (!isMatch) {
+                throw new Error("Invalid email or password.");
+            }
+
+            const accessToken = generateAccessToken({
+                id: faculty.id,
+                role: faculty.role
+            });
+
+            const refreshToken = generateRefreshToken({
+                id: faculty.id,
+                role: faculty.role
+            });
+
+            return {
+
+                success: true,
+
+                message: "Login successful.",
+
+                accessToken,
+
+                refreshToken,
+
+                faculty: {
+
+                    id: faculty.id,
+                    name: faculty.name,
+                    email: faculty.email,
+                    employeeId: faculty.employee_id,
+                    departmentId: faculty.department_id,
+                    designation: faculty.designation,
+                    role: faculty.role
+
+                }
+
+            };
+
+        } finally {
+
+            client.release();
+
+        }
+
+    }
+
+
+
+
+
 
 }
 

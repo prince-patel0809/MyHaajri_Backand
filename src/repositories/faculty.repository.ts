@@ -99,6 +99,36 @@ class FacultyRepository {
         return result.rows[0];
     }
 
+
+    async findFacultyByEmail(
+        client: PoolClient,
+        email: string
+    ) {
+
+        const query = `
+        SELECT
+            u.id,
+            u.name,
+            u.email,
+            u.password_hash,
+            u.role,
+            f.employee_id,
+            f.department_id,
+            f.designation
+        FROM users u
+        JOIN faculty f
+            ON u.id = f.user_id
+        WHERE u.email = $1
+    `;
+
+        const result = await client.query(query, [email]);
+
+        return result.rows[0];
+    }
+
 }
+
+
+
 
 export default new FacultyRepository();
