@@ -1,5 +1,7 @@
 import { Router } from "express";
 import facultyController from "../controllers/faculty.controller";
+import { authorize } from "../middlewares/role.middleware";
+import { authenticate } from "../middlewares/auth.middleware";
 
 
 const FacultyRouter = Router();
@@ -10,5 +12,19 @@ FacultyRouter.post(
 );
 
 FacultyRouter.post("/login", facultyController.login);
+
+FacultyRouter.post(
+    "/add-subject",
+    authenticate,
+    authorize(["faculty"]),
+    facultyController.addSubject
+);
+
+FacultyRouter.get(
+    "/subjects",
+    authenticate,
+    authorize(["faculty"]),
+    facultyController.getSubjects
+);
 
 export default FacultyRouter;

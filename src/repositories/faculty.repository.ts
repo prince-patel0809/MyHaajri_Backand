@@ -126,6 +126,114 @@ class FacultyRepository {
         return result.rows[0];
     }
 
+
+    // Add subject to faculty
+    async addSubject(
+        client: PoolClient,
+        data: any,
+        userId: string
+    ) {
+
+        const query = `
+        INSERT INTO subjects
+        (
+            name,
+            code,
+            description,
+            department_id,
+            semester,
+            branch,
+            credits,
+            total_lectures,
+            subject_type,
+            minimum_attendance_percentage,
+            is_active,
+            created_by,
+            updated_by
+        )
+        VALUES
+        (
+            $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,
+            true,
+            $11,
+            $11
+        )
+        RETURNING *
+    `;
+
+        const values = [
+
+            data.name,
+            data.code,
+            data.description,
+            data.departmentId,
+            data.semester,
+            data.branch,
+            data.credits,
+            data.totalLectures,
+            data.subjectType,
+            data.minimumAttendancePercentage,
+            userId
+
+        ];
+
+        console.log("Repository User ID:", userId)
+
+        const result = await client.query(query, values);
+
+        return result.rows[0];
+
+    }
+
+    // get subject
+    async getSubjects(
+        client: PoolClient
+    ) {
+
+        const query = `
+        SELECT
+
+            s.id,
+
+            s.name,
+
+            s.code,
+
+            s.description,
+
+            d.department_name,
+
+            s.semester,
+
+            s.branch,
+
+            s.credits,
+
+            s.total_lectures,
+
+            s.subject_type,
+
+            s.minimum_attendance_percentage,
+
+            s.is_active
+
+        FROM subjects s
+
+        JOIN departments d
+
+        ON d.id = s.department_id
+
+        ORDER BY s.created_at DESC
+    `;
+
+        const result =
+            await client.query(query);
+
+        return result.rows;
+
+    }
+
+
 }
 
 

@@ -79,6 +79,34 @@ export const loginFacultySchema = z.object({
     password: z.string().min(6, "Password must be at least 6 characters")
 });
 
+export const addSubjectSchema = z.object({
+
+    name: z.string().min(3),
+
+    code: z.string().min(2),
+
+    description: z.string(),
+
+    departmentId: z.string().uuid(),
+
+    semester: z.number().min(1).max(8),
+
+    branch: z.string(),
+
+    credits: z.number(),
+
+    totalLectures: z.number(),
+
+    subjectType: z.enum([
+        "THEORY",
+        "PRACTICAL",
+        "LAB"
+    ]),
+
+    minimumAttendancePercentage: z.number()
+
+});
+
 export type LoginFacultyInput = z.infer<typeof loginFacultySchema>;
 
 export type RegisterFacultyInput =

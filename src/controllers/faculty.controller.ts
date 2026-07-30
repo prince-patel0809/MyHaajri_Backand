@@ -48,6 +48,64 @@ class FacultyController {
 
     }
 
+    async addSubject(
+        req: Request,
+        res: Response
+    ) {
+
+        try {
+
+            console.log(req.user);
+
+            const result =
+                await facultyService.addSubject(
+                    req.user!.userId,
+                    req.body
+                );
+
+            return res.status(201).json(result);
+
+        } catch (error: any) {
+
+            return res.status(400).json({
+
+                success: false,
+
+                message: error.message
+
+            });
+
+        }
+
+    }
+
+    // get subjects
+    async getSubjects(
+        req: Request,
+        res: Response
+    ) {
+
+        try {
+
+            const result =
+                await facultyService.getSubjects();
+
+            return res.status(200).json(result);
+
+        } catch (error: any) {
+
+            return res.status(400).json({
+
+                success: false,
+
+                message: error.message
+
+            });
+
+        }
+
+    }
+
 }
 
 export default new FacultyController();

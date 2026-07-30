@@ -1,5 +1,5 @@
 import bcrypt from "bcrypt";
-import { loginFacultySchema, RegisterFacultyInput, registerFacultySchema } from "../validations/auth.validation";
+import { addSubjectSchema, loginFacultySchema, RegisterFacultyInput, registerFacultySchema } from "../validations/auth.validation";
 import { pool } from "../config/db";
 import facultyRepository from "../repositories/faculty.repository";
 import { generateAccessToken, generateRefreshToken } from "../utils/jwt";
@@ -61,12 +61,12 @@ class FacultyService {
             );
 
             const accessToken = generateAccessToken({
-                id: user.id,
+                userId: user.id,
                 role: user.role
             });
 
             const refreshToken = generateRefreshToken({
-                id: user.id,
+                userId: user.id,
                 role: user.role
             });
 
@@ -145,12 +145,12 @@ class FacultyService {
             }
 
             const accessToken = generateAccessToken({
-                id: faculty.id,
+                userId: faculty.id,
                 role: faculty.role
             });
 
             const refreshToken = generateRefreshToken({
-                id: faculty.id,
+                userId: faculty.id,
                 role: faculty.role
             });
 
@@ -175,6 +175,86 @@ class FacultyService {
                     role: faculty.role
 
                 }
+
+            };
+
+        } finally {
+
+            client.release();
+
+        }
+
+    }
+
+
+
+    // Add subject to faculty
+    async addSubject(
+        userId: string,
+        data: any
+    ) {
+
+        const validated =
+            addSubjectSchema.parse(data);
+
+        const client = await pool.connect();
+
+        try {
+
+            await client.query("BEGIN");
+
+            console.log("Service User ID:", userId)
+
+            const subject =
+                await facultyRepository.addSubject(
+                    client,
+                    validated,
+                    userId
+                );
+
+            await client.query("COMMIT");
+
+            return {
+
+                success: true,
+
+                message: "Subject added successfully.",
+
+                subject
+
+            };
+
+        } catch (error) {
+
+            await client.query("ROLLBACK");
+
+            throw error;
+
+        } finally {
+
+            client.release();
+
+        }
+
+    }
+
+    // get subjects 
+    async getSubjects() {
+
+        const client = await pool.connect();
+
+        try {
+
+            const subjects =
+                await facultyRepository.getSubjects(
+                    client
+                );
+
+            return {
+
+                success: true,
+
+                subjects
 
             };
 
