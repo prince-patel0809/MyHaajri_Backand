@@ -1,5 +1,5 @@
 import bcrypt from "bcrypt";
-import { addSubjectSchema, loginFacultySchema, RegisterFacultyInput, registerFacultySchema } from "../validations/auth.validation";
+import { addSubjectSchema, createLectureSchema, loginFacultySchema, RegisterFacultyInput, registerFacultySchema } from "../validations/auth.validation";
 import { pool } from "../config/db";
 import facultyRepository from "../repositories/faculty.repository";
 import { generateAccessToken, generateRefreshToken } from "../utils/jwt";
@@ -257,6 +257,72 @@ class FacultyService {
                 subjects
 
             };
+
+        } finally {
+
+            client.release();
+
+        }
+
+    }
+
+
+    async createLecture(
+        userId: string,
+        data: any
+    ) {
+
+        const validated = createLectureSchema.parse(data);
+
+        const client = await pool.connect();
+
+        try {
+
+            await client.query("BEGIN");
+
+            // Get faculty record using users.id
+            const faculty =
+                await facultyRepository.getFacultyByUserId(
+                    client,
+                    userId
+                );
+
+            if (!faculty) {
+                throw new Error("Faculty not found.");
+            }
+
+            // Check active lecture using faculty.id
+            const activeLecture =
+                await facultyRepository.getActiveLecture(
+                    client,
+                    faculty.id,
+                    validated.section
+                );
+
+            if (activeLecture) {
+                throw new Error("You already have an active lecture.");
+            }
+
+            // Create lecture using faculty.id
+            const lecture =
+                await facultyRepository.createLecture(
+                    client,
+                    validated,
+                    faculty.id
+                );
+
+            await client.query("COMMIT");
+
+            return {
+                success: true,
+                message: "Lecture session created successfully.",
+                lecture
+            };
+
+        } catch (error) {
+
+            await client.query("ROLLBACK");
+            throw error;
 
         } finally {
 

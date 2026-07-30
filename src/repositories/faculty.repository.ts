@@ -185,6 +185,25 @@ class FacultyRepository {
 
     }
 
+    async getFacultyByUserId(
+        client: PoolClient,
+        userId: string
+    ) {
+
+        const query = `
+        SELECT
+            id,
+            user_id
+        FROM faculty
+        WHERE user_id = $1
+    `;
+
+        const result = await client.query(query, [userId]);
+
+        return result.rows[0];
+
+    }
+
     // get subject
     async getSubjects(
         client: PoolClient
@@ -230,6 +249,85 @@ class FacultyRepository {
             await client.query(query);
 
         return result.rows;
+
+    }
+
+
+    async createLecture(
+        client: PoolClient,
+        data: any,
+        facultyId: string
+    ) {
+
+        const query = `
+        INSERT INTO lecture_sessions
+        (
+            subject_id,
+            faculty_id,
+            latitude,
+            longitude,
+            radius,
+            start_time,
+            end_time,
+            status,
+            department_id,
+            semester,
+            section
+        )
+        VALUES
+        (
+            $1,$2,$3,$4,$5,$6,$7,
+            'ACTIVE',
+            $8,$9,$10
+        )
+        RETURNING *
+    `;
+
+        const values = [
+
+            data.subjectId,
+            facultyId,
+            data.latitude,
+            data.longitude,
+            data.radius,
+            data.startTime,
+            data.endTime,
+            data.departmentId,
+            data.semester,
+            data.section
+
+        ];
+
+        const result = await client.query(query, values);
+
+        return result.rows[0];
+
+    }
+
+    async getActiveLecture(
+        client: PoolClient,
+        facultyId: string,
+        section: string
+    ) {
+
+        const query = `
+        SELECT id
+        FROM lecture_sessions
+        WHERE faculty_id = $1
+        AND status = 'ACTIVE'
+        AND section = $2
+        LIMIT 1
+    `;
+
+        const result = await client.query(
+            query,
+            [
+                facultyId,
+                section
+            ]
+        );
+
+        return result.rows[0];
 
     }
 

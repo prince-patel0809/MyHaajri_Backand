@@ -107,6 +107,32 @@ export const addSubjectSchema = z.object({
 
 });
 
+
+export const createLectureSchema = z.object({
+
+    subjectId: z.string().uuid(),
+
+    latitude: z.number(),
+
+    longitude: z.number(),
+
+    radius: z.number().positive(),
+
+    startTime: z.string(),
+
+    endTime: z.string(),
+
+    departmentId: z.string().uuid(),
+
+    semester: z.number().min(1).max(8),
+
+    section: z.string().min(1)
+
+});
+
+export type CreateLectureInput =
+    z.infer<typeof createLectureSchema>;
+
 export type LoginFacultyInput = z.infer<typeof loginFacultySchema>;
 
 export type RegisterFacultyInput =
