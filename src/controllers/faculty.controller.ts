@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { NextFunction, Request, Response } from "express";
 import facultyService from "../services/faculty.service";
 
 
@@ -135,6 +135,29 @@ class FacultyController {
         }
 
     }
+
+    async getLectureSessions(
+    req: Request,
+    res: Response,
+    next: NextFunction
+) {
+
+    try {
+
+        const result =
+            await facultyService.getLectureSessions(
+                req.user!.userId
+            );
+
+        return res.status(200).json(result);
+
+    } catch (error) {
+
+        next(error);
+
+    }
+
+}
 
 }
 

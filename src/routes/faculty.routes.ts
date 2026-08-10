@@ -34,4 +34,11 @@ FacultyRouter.post(
     facultyController.createLecture
 );
 
+FacultyRouter.get(
+    "/lecture-sessions",
+    authenticate,
+    authorize(["faculty"]),
+    facultyController.getLectureSessions
+);
+
 export default FacultyRouter;

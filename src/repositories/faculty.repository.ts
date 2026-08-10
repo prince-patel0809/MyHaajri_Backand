@@ -331,6 +331,58 @@ class FacultyRepository {
 
     }
 
+    // get faculty
+    async getLectureSessionsByFaculty(
+    client: PoolClient,
+    facultyId: string
+) {
+
+    const query = `
+        SELECT
+
+            ls.id AS lecture_id,
+
+            ls.subject_id,
+            s.name AS subject_name,
+            s.code AS subject_code,
+
+            ls.department_id,
+            d.department_name,
+
+            ls.semester,
+            ls.section,
+
+            ls.latitude,
+            ls.longitude,
+            ls.radius,
+
+            ls.start_time,
+            ls.end_time,
+            ls.status,
+
+            ls.created_at
+
+        FROM lecture_sessions ls
+
+        INNER JOIN subjects s
+            ON ls.subject_id = s.id
+
+        INNER JOIN departments d
+            ON ls.department_id = d.id
+
+        WHERE ls.faculty_id = $1
+
+        ORDER BY ls.start_time DESC;
+    `;
+
+    const result = await client.query(
+        query,
+        [facultyId]
+    );
+
+    return result.rows;
+}
+
 
 }
 

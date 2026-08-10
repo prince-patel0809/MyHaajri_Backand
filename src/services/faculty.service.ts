@@ -333,6 +333,50 @@ class FacultyService {
     }
 
 
+    // get lecture 
+    async getLectureSessions(userId: string) {
+
+    const client = await pool.connect();
+
+    try {
+
+        // Get faculty record using logged-in user's ID
+        const faculty =
+            await facultyRepository.getFacultyByUserId(
+                client,
+                userId
+            );
+
+        if (!faculty) {
+            throw new Error("Faculty not found.");
+        }
+
+        // Get lectures created by this faculty
+        const lectures =
+            await facultyRepository.getLectureSessionsByFaculty(
+                client,
+                faculty.id
+            );
+
+        return {
+
+            success: true,
+
+            message: "Lecture sessions fetched successfully.",
+
+            data: lectures
+
+        };
+
+    } finally {
+
+        client.release();
+
+    }
+
+}
+
+
 
 
 
