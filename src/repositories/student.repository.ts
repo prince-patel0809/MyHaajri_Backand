@@ -341,6 +341,75 @@ class StudentRepository {
 
     }
 
+    // get lecture
+    async getActiveLectures(
+    client: PoolClient,
+    userId: string
+) {
+
+    const query = `
+        SELECT
+            ls.id AS lecture_id,
+
+            ls.subject_id,
+            s.name AS subject_name,
+            s.code AS subject_code,
+
+            ls.faculty_id,
+            u.name AS faculty_name,
+
+            ls.department_id,
+            d.department_name,
+
+            ls.semester,
+            ls.section,
+
+            ls.latitude,
+            ls.longitude,
+            ls.radius,
+
+            ls.start_time,
+            ls.end_time,
+            ls.status
+
+        FROM lecture_sessions ls
+
+        INNER JOIN subjects s
+            ON ls.subject_id = s.id
+
+        INNER JOIN faculty f
+            ON ls.faculty_id = f.id
+
+        INNER JOIN users u
+            ON f.user_id = u.id
+
+        INNER JOIN departments d
+            ON ls.department_id = d.id
+
+        INNER JOIN students st
+            ON st.department_id = ls.department_id
+            AND st.semester = ls.semester
+            AND st.section = ls.section
+
+        WHERE st.user_id = $1
+
+        AND ls.status = 'ACTIVE'
+
+        AND ls.start_time <= CURRENT_TIMESTAMP
+
+        AND ls.end_time > CURRENT_TIMESTAMP
+
+        ORDER BY ls.start_time ASC;
+    `;
+
+    const result = await client.query(
+        query,
+        [userId]
+    );
+
+    return result.rows;
+}
+
 
 }
 

@@ -26,5 +26,12 @@ studentRoutes.get(
     studentController.getDashboard
 );
 
+studentRoutes.get(
+    "/active-lectures",
+    authenticate,
+    authorize(["student"]),
+    studentController.getActiveLectures
+);
+
 
 export default studentRoutes;

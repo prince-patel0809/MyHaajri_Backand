@@ -158,6 +158,38 @@ WHERE u.id = $1;
     }
 
 
+    // get lectures
+    async getActiveLectures(userId: string) {
+
+    const client = await pool.connect();
+
+    try {
+
+        const lectures =
+            await studentRepository.getActiveLectures(
+                client,
+                userId
+            );
+
+        return {
+
+            success: true,
+
+            message: "Active lectures fetched successfully.",
+
+            data: lectures
+
+        };
+
+    } finally {
+
+        client.release();
+
+    }
+
+}
+
+
 
 
 
