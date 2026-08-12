@@ -3,6 +3,7 @@ import { addSubjectSchema, createLectureSchema, loginFacultySchema, RegisterFacu
 import { pool } from "../config/db";
 import facultyRepository from "../repositories/faculty.repository";
 import { generateAccessToken, generateRefreshToken } from "../utils/jwt";
+import ExcelJS from "exceljs";
 
 
 
@@ -430,8 +431,6 @@ async createLecture(
             await facultyRepository.getActiveLecture(
                 client,
                 faculty.id,
-                subject.department_id,
-                subject.semester,
                 validated.section
             );
 
@@ -478,6 +477,189 @@ async createLecture(
 
 }
 
+
+async endLecture(
+    facultyUserId: string,
+    lectureId: string
+) {
+
+    const client = await pool.connect();
+
+    try {
+
+        await client.query("BEGIN");
+
+        // Get faculty
+        const faculty =
+            await facultyRepository.getFacultyByUserId(
+                client,
+                facultyUserId
+            );
+
+        if (!faculty) {
+            throw new Error("Faculty not found.");
+        }
+
+        // Check active lecture
+        const lecture =
+            await facultyRepository.getActiveLecture(
+                client,
+                faculty.id,
+                lectureId
+            );
+
+        if (!lecture) {
+            throw new Error(
+                "Active lecture not found or you are not authorized to end this lecture."
+            );
+        }
+
+        // End lecture
+        const endedLecture =
+            await facultyRepository.endLecture(
+                client,
+                lectureId,
+                faculty.id
+            );
+
+        if (!endedLecture) {
+            throw new Error(
+                "Unable to end lecture."
+            );
+        }
+
+        // Get attendance
+        const attendance =
+            await facultyRepository.getLectureAttendance(
+                client,
+                lectureId
+            );
+
+        await client.query("COMMIT");
+
+        // Generate Excel AFTER successful commit
+        const workbook = new ExcelJS.Workbook();
+
+        const worksheet =
+            workbook.addWorksheet("Attendance");
+
+        // Title
+        worksheet.mergeCells("A1:J1");
+
+        worksheet.getCell("A1").value =
+            lecture.subject_name;
+
+        worksheet.getCell("A1").font = {
+            bold: true,
+            size: 16
+        };
+
+        // Lecture information
+        worksheet.getCell("A3").value = "Subject";
+        worksheet.getCell("B3").value =
+            lecture.subject_name;
+
+        worksheet.getCell("A4").value = "Subject Code";
+        worksheet.getCell("B4").value =
+            lecture.subject_code;
+
+        worksheet.getCell("A5").value = "Department";
+        worksheet.getCell("B5").value =
+            lecture.department_name;
+
+        worksheet.getCell("A6").value = "Semester";
+        worksheet.getCell("B6").value =
+            lecture.semester;
+
+        worksheet.getCell("A7").value = "Section";
+        worksheet.getCell("B7").value =
+            lecture.section;
+
+        worksheet.getCell("A8").value = "Start Time";
+        worksheet.getCell("B8").value =
+            lecture.start_time;
+
+        worksheet.getCell("A9").value = "End Time";
+        worksheet.getCell("B9").value =
+            endedLecture.end_time;
+
+        // Headers
+        worksheet.addRow([]);
+
+       worksheet.addRow([
+    "Enrollment Number",
+    "Student Name",
+    "Email",
+    "Semester",
+    "Section",
+    "Status",
+    "Marked At",
+    "Latitude",
+    "Longitude",
+    "Device ID"
+]);
+
+        const headerRow =
+            worksheet.getRow(11);
+
+        headerRow.font = {
+            bold: true
+        };
+
+        // Attendance rows
+        for (const student of attendance) {
+
+    worksheet.addRow([
+        student.enrollment_number,
+        student.student_name,
+        student.email,
+        student.semester,
+        student.section,
+        student.status,
+        student.marked_at,
+        student.latitude,
+        student.longitude,
+        student.device_id
+    ]);
+
+}
+
+        // Column widths
+        worksheet.columns = [
+            { width: 20 },
+            { width: 25 },
+            { width: 30 },
+            { width: 12 },
+            { width: 12 },
+            { width: 15 },
+            { width: 25 },
+            { width: 15 },
+            { width: 15 },
+            { width: 18 }
+        ];
+
+        const buffer =
+            await workbook.xlsx.writeBuffer();
+
+        return {
+            lecture: endedLecture,
+            attendance,
+            file: Buffer.from(buffer)
+        };
+
+    } catch (error) {
+
+        await client.query("ROLLBACK");
+
+        throw error;
+
+    } finally {
+
+        client.release();
+
+    }
+
+}
 
 
 

@@ -436,52 +436,48 @@ async getSubjectForLecture(
     return result.rows[0] || null;
 }
 
-async getActiveLecture(
-    client: PoolClient,
-    facultyId: string,
-    departmentId: string,
-    semester: number,
-    section: string
-) {
+// async getActiveLecture(
+//     client: PoolClient,
+//     facultyId: string,
+//     lectureId: string
+// ) {
 
-    const query = `
-        SELECT
-            id,
-            subject_id,
-            start_time,
-            end_time,
-            status
-        FROM lecture_sessions
+//     const query = `
+//         SELECT
+//             id,
+//             subject_id,
+//             start_time,
+//             end_time,
+//             status
+//         FROM lecture_sessions
 
-        WHERE faculty_id = $1
+//         WHERE faculty_id = $1
 
-        AND department_id = $2
+//         AND department_id = $2
 
-        AND semester = $3
+//         AND semester = $3
 
-        AND section = $4
+//         AND section = $4
 
-        AND status = 'ACTIVE'
+//         AND status = 'ACTIVE'
 
-        AND start_time <= CURRENT_TIMESTAMP
+//         AND start_time <= CURRENT_TIMESTAMP
 
-        AND end_time > CURRENT_TIMESTAMP
+//         AND end_time > CURRENT_TIMESTAMP
 
-        LIMIT 1;
-    `;
+//         LIMIT 1;
+//     `;
 
-    const result = await client.query(
-        query,
-        [
-            facultyId,
-            departmentId,
-            semester,
-            section
-        ]
-    );
+//     const result = await client.query(
+//         query,
+//         [
+//             facultyId,
+//             lectureId
+//         ]
+//     );
 
-    return result.rows[0] || null;
-}
+//     return result.rows[0] || null;
+// }
 
 async createLecture(
     client: PoolClient,
@@ -539,6 +535,151 @@ async createLecture(
         await client.query(query, values);
 
     return result.rows[0];
+}
+
+async getLectureAttendance(
+    client: PoolClient,
+    lectureId: string
+) {
+
+    const query = `
+        SELECT
+            s.enrollment_number,
+            u.name AS student_name,
+            u.email,
+            s.semester,
+            s.section,
+
+            COALESCE(a.status, 'ABSENT') AS status,
+
+            a.marked_at,
+            a.latitude,
+            a.longitude,
+            a.device_id
+
+        FROM lecture_sessions ls
+
+        JOIN students s
+            ON s.department_id = ls.department_id
+            AND s.semester = ls.semester
+            AND s.section = ls.section
+
+        JOIN users u
+            ON s.user_id = u.id
+
+        LEFT JOIN attendance a
+            ON a.lecture_id = ls.id
+            AND a.student_id = s.id
+
+        WHERE ls.id = $1
+
+        ORDER BY s.enrollment_number;
+    `;
+
+    const result = await client.query(
+        query,
+        [lectureId]
+    );
+
+    return result.rows;
+}
+
+
+async endLecture(
+    client: PoolClient,
+    lectureId: string,
+    facultyId: string
+) {
+
+    const query = `
+        UPDATE lecture_sessions
+        SET
+            status = 'INACTIVE',
+            end_time = CURRENT_TIMESTAMP
+        WHERE id = $1
+        AND faculty_id = $2
+        AND status = 'ACTIVE'
+
+        RETURNING *;
+    `;
+
+    const result = await client.query(
+        query,
+        [lectureId, facultyId]
+    );
+
+    return result.rows[0] || null;
+}
+
+async getActiveLectureById(
+    client: PoolClient,
+    lectureId: string,
+    facultyId: string
+) {
+
+    const query = `
+        SELECT
+            ls.*,
+            s.name AS subject_name,
+            s.code AS subject_code,
+            d.department_name
+        FROM lecture_sessions ls
+
+        JOIN subjects s
+            ON ls.subject_id = s.id
+
+        JOIN departments d
+            ON ls.department_id = d.id
+
+        WHERE ls.id = $1
+        AND ls.faculty_id = $2
+        AND ls.status = 'ACTIVE'
+
+        LIMIT 1;
+    `;
+
+    const result = await client.query(
+        query,
+        [lectureId, facultyId]
+    );
+
+    return result.rows[0] || null;
+}
+
+
+async getActiveLecture(
+    client: PoolClient,
+    facultyId: string,
+    lectureId: string
+) {
+
+    const query = `
+        SELECT
+            ls.*,
+            s.name AS subject_name,
+            s.code AS subject_code,
+            d.department_name
+        FROM lecture_sessions ls
+
+        JOIN subjects s
+            ON ls.subject_id = s.id
+
+        JOIN departments d
+            ON ls.department_id = d.id
+
+        WHERE ls.faculty_id = $1
+        AND ls.id = $2
+        AND ls.status = 'ACTIVE'
+
+        LIMIT 1;
+    `;
+
+    const result = await client.query(
+        query,
+        [facultyId, lectureId]
+    );
+
+    return result.rows[0] || null;
 }
 
 }
