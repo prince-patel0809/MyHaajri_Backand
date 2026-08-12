@@ -107,34 +107,34 @@ class FacultyController {
     }
 
     // create lecture 
-    async createLecture(
-        req: Request,
-        res: Response
-    ) {
+    // async createLecture(
+    //     req: Request,
+    //     res: Response
+    // ) {
 
-        try {
+    //     try {
 
-            const result =
-                await facultyService.createLecture(
-                    req.user!.userId,
-                    req.body
-                );
+    //         const result =
+    //             await facultyService.createLecture(
+    //                 req.user!.userId,
+    //                 req.body
+    //             );
 
-            return res.status(201).json(result);
+    //         return res.status(201).json(result);
 
-        } catch (error: any) {
+    //     } catch (error: any) {
 
-            return res.status(400).json({
+    //         return res.status(400).json({
 
-                success: false,
+    //             success: false,
 
-                message: error.message
+    //             message: error.message
 
-            });
+    //         });
 
-        }
+    //     }
 
-    }
+    // }
 
     async getLectureSessions(
     req: Request,
@@ -150,6 +150,30 @@ class FacultyController {
             );
 
         return res.status(200).json(result);
+
+    } catch (error) {
+
+        next(error);
+
+    }
+
+}
+
+async createLecture(
+    req: Request,
+    res: Response,
+    next: NextFunction
+) {
+
+    try {
+
+        const result =
+            await facultyService.createLecture(
+                req.user!.userId,
+                req.body
+            );
+
+        res.status(201).json(result);
 
     } catch (error) {
 

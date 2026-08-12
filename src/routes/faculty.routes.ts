@@ -28,7 +28,7 @@ FacultyRouter.get(
 );
 
 FacultyRouter.post(
-    "/create-lecture",
+   "/create-lecture",
     authenticate,
     authorize(["faculty"]),
     facultyController.createLecture

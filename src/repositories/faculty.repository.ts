@@ -1,4 +1,5 @@
 import { PoolClient } from "pg";
+import { CreateLectureInput } from "../validations/auth.validation";
 
 class FacultyRepository {
 
@@ -185,24 +186,24 @@ class FacultyRepository {
 
     }
 
-    async getFacultyByUserId(
-        client: PoolClient,
-        userId: string
-    ) {
+    // async getFacultyByUserId(
+    //     client: PoolClient,
+    //     userId: string
+    // ) {
 
-        const query = `
-        SELECT
-            id,
-            user_id
-        FROM faculty
-        WHERE user_id = $1
-    `;
+    //     const query = `
+    //     SELECT
+    //         id,
+    //         user_id
+    //     FROM faculty
+    //     WHERE user_id = $1
+    // `;
 
-        const result = await client.query(query, [userId]);
+    //     const result = await client.query(query, [userId]);
 
-        return result.rows[0];
+    //     return result.rows[0];
 
-    }
+    // }
 
     // get subject
     async getSubjects(
@@ -253,83 +254,83 @@ class FacultyRepository {
     }
 
 
-    async createLecture(
-        client: PoolClient,
-        data: any,
-        facultyId: string
-    ) {
+    // async createLecture(
+    //     client: PoolClient,
+    //     data: any,
+    //     facultyId: string
+    // ) {
 
-        const query = `
-        INSERT INTO lecture_sessions
-        (
-            subject_id,
-            faculty_id,
-            latitude,
-            longitude,
-            radius,
-            start_time,
-            end_time,
-            status,
-            department_id,
-            semester,
-            section
-        )
-        VALUES
-        (
-            $1,$2,$3,$4,$5,$6,$7,
-            'ACTIVE',
-            $8,$9,$10
-        )
-        RETURNING *
-    `;
+    //     const query = `
+    //     INSERT INTO lecture_sessions
+    //     (
+    //         subject_id,
+    //         faculty_id,
+    //         latitude,
+    //         longitude,
+    //         radius,
+    //         start_time,
+    //         end_time,
+    //         status,
+    //         department_id,
+    //         semester,
+    //         section
+    //     )
+    //     VALUES
+    //     (
+    //         $1,$2,$3,$4,$5,$6,$7,
+    //         'ACTIVE',
+    //         $8,$9,$10
+    //     )
+    //     RETURNING *
+    // `;
 
-        const values = [
+    //     const values = [
 
-            data.subjectId,
-            facultyId,
-            data.latitude,
-            data.longitude,
-            data.radius,
-            data.startTime,
-            data.endTime,
-            data.departmentId,
-            data.semester,
-            data.section
+    //         data.subjectId,
+    //         facultyId,
+    //         data.latitude,
+    //         data.longitude,
+    //         data.radius,
+    //         data.startTime,
+    //         data.endTime,
+    //         data.departmentId,
+    //         data.semester,
+    //         data.section
 
-        ];
+    //     ];
 
-        const result = await client.query(query, values);
+    //     const result = await client.query(query, values);
 
-        return result.rows[0];
+    //     return result.rows[0];
 
-    }
+    // }
 
-    async getActiveLecture(
-        client: PoolClient,
-        facultyId: string,
-        section: string
-    ) {
+    // async getActiveLecture(
+    //     client: PoolClient,
+    //     facultyId: string,
+    //     section: string
+    // ) {
 
-        const query = `
-        SELECT id
-        FROM lecture_sessions
-        WHERE faculty_id = $1
-        AND status = 'ACTIVE'
-        AND section = $2
-        LIMIT 1
-    `;
+    //     const query = `
+    //     SELECT id
+    //     FROM lecture_sessions
+    //     WHERE faculty_id = $1
+    //     AND status = 'ACTIVE'
+    //     AND section = $2
+    //     LIMIT 1
+    // `;
 
-        const result = await client.query(
-            query,
-            [
-                facultyId,
-                section
-            ]
-        );
+    //     const result = await client.query(
+    //         query,
+    //         [
+    //             facultyId,
+    //             section
+    //         ]
+    //     );
 
-        return result.rows[0];
+    //     return result.rows[0];
 
-    }
+    // }
 
     // get faculty
     async getLectureSessionsByFaculty(
@@ -383,6 +384,162 @@ class FacultyRepository {
     return result.rows;
 }
 
+
+async getFacultyByUserId(
+    client: PoolClient,
+    userId: string
+) {
+
+    const query = `
+        SELECT
+            id,
+            user_id,
+            department_id,
+            employee_id,
+            designation
+        FROM faculty
+        WHERE user_id = $1
+        LIMIT 1;
+    `;
+
+    const result = await client.query(
+        query,
+        [userId]
+    );
+
+    return result.rows[0] || null;
+}
+
+async getSubjectForLecture(
+    client: PoolClient,
+    subjectId: string
+) {
+
+    const query = `
+        SELECT
+            id,
+            name,
+            code,
+            department_id,
+            semester,
+            is_active
+        FROM subjects
+        WHERE id = $1
+        LIMIT 1;
+    `;
+
+    const result = await client.query(
+        query,
+        [subjectId]
+    );
+
+    return result.rows[0] || null;
+}
+
+async getActiveLecture(
+    client: PoolClient,
+    facultyId: string,
+    departmentId: string,
+    semester: number,
+    section: string
+) {
+
+    const query = `
+        SELECT
+            id,
+            subject_id,
+            start_time,
+            end_time,
+            status
+        FROM lecture_sessions
+
+        WHERE faculty_id = $1
+
+        AND department_id = $2
+
+        AND semester = $3
+
+        AND section = $4
+
+        AND status = 'ACTIVE'
+
+        AND start_time <= CURRENT_TIMESTAMP
+
+        AND end_time > CURRENT_TIMESTAMP
+
+        LIMIT 1;
+    `;
+
+    const result = await client.query(
+        query,
+        [
+            facultyId,
+            departmentId,
+            semester,
+            section
+        ]
+    );
+
+    return result.rows[0] || null;
+}
+
+async createLecture(
+    client: PoolClient,
+    data: any,
+    facultyId: string,
+    departmentId: string,
+    semester: number
+) {
+
+    const query = `
+        INSERT INTO lecture_sessions
+        (
+            subject_id,
+            faculty_id,
+            latitude,
+            longitude,
+            radius,
+            start_time,
+            end_time,
+            status,
+            department_id,
+            semester,
+            section
+        )
+        VALUES
+        (
+            $1,
+            $2,
+            $3,
+            $4,
+            $5,
+            CURRENT_TIMESTAMP,
+            CURRENT_TIMESTAMP + ($6 * INTERVAL '1 minute'),
+            'ACTIVE',
+            $7,
+            $8,
+            $9
+        )
+        RETURNING *;
+    `;
+
+    const values = [
+        data.subjectId,
+        facultyId,
+        data.latitude,
+        data.longitude,
+        data.radius,
+        data.durationMinutes,
+        departmentId,
+        semester,
+        data.section
+    ];
+
+    const result =
+        await client.query(query, values);
+
+    return result.rows[0];
+}
 
 }
 

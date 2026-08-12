@@ -267,70 +267,70 @@ class FacultyService {
     }
 
 
-    async createLecture(
-        userId: string,
-        data: any
-    ) {
+    // async createLecture(
+    //     userId: string,
+    //     data: any
+    // ) {
 
-        const validated = createLectureSchema.parse(data);
+    //     const validated = createLectureSchema.parse(data);
 
-        const client = await pool.connect();
+    //     const client = await pool.connect();
 
-        try {
+    //     try {
 
-            await client.query("BEGIN");
+    //         await client.query("BEGIN");
 
-            // Get faculty record using users.id
-            const faculty =
-                await facultyRepository.getFacultyByUserId(
-                    client,
-                    userId
-                );
+    //         // Get faculty record using users.id
+    //         const faculty =
+    //             await facultyRepository.getFacultyByUserId(
+    //                 client,
+    //                 userId
+    //             );
 
-            if (!faculty) {
-                throw new Error("Faculty not found.");
-            }
+    //         if (!faculty) {
+    //             throw new Error("Faculty not found.");
+    //         }
 
-            // Check active lecture using faculty.id
-            const activeLecture =
-                await facultyRepository.getActiveLecture(
-                    client,
-                    faculty.id,
-                    validated.section
-                );
+    //         // Check active lecture using faculty.id
+    //         const activeLecture =
+    //             await facultyRepository.getActiveLecture(
+    //                 client,
+    //                 faculty.id,
+    //                 validated.section
+    //             );
 
-            if (activeLecture) {
-                throw new Error("You already have an active lecture.");
-            }
+    //         if (activeLecture) {
+    //             throw new Error("You already have an active lecture.");
+    //         }
 
-            // Create lecture using faculty.id
-            const lecture =
-                await facultyRepository.createLecture(
-                    client,
-                    validated,
-                    faculty.id
-                );
+    //         // Create lecture using faculty.id
+    //         const lecture =
+    //             await facultyRepository.createLecture(
+    //                 client,
+    //                 validated,
+    //                 faculty.id
+    //             );
 
-            await client.query("COMMIT");
+    //         await client.query("COMMIT");
 
-            return {
-                success: true,
-                message: "Lecture session created successfully.",
-                lecture
-            };
+    //         return {
+    //             success: true,
+    //             message: "Lecture session created successfully.",
+    //             lecture
+    //         };
 
-        } catch (error) {
+    //     } catch (error) {
 
-            await client.query("ROLLBACK");
-            throw error;
+    //         await client.query("ROLLBACK");
+    //         throw error;
 
-        } finally {
+    //     } finally {
 
-            client.release();
+    //         client.release();
 
-        }
+    //     }
 
-    }
+    // }
 
 
     // get lecture 
@@ -367,6 +367,108 @@ class FacultyService {
             data: lectures
 
         };
+
+    } finally {
+
+        client.release();
+
+    }
+
+}
+
+
+async createLecture(
+    userId: string,
+    data: any
+) {
+
+    const validated =
+        createLectureSchema.parse(data);
+
+    const client = await pool.connect();
+
+    try {
+
+        await client.query("BEGIN");
+
+        // 1. Get faculty
+        const faculty =
+            await facultyRepository.getFacultyByUserId(
+                client,
+                userId
+            );
+
+        if (!faculty) {
+            throw new Error(
+                "Faculty profile not found."
+            );
+        }
+
+        // 2. Get subject
+        const subject =
+            await facultyRepository.getSubjectForLecture(
+                client,
+                validated.subjectId
+            );
+
+        if (!subject) {
+            throw new Error(
+                "Subject not found."
+            );
+        }
+
+        if (!subject.is_active) {
+            throw new Error(
+                "Subject is inactive."
+            );
+        }
+
+    
+
+        // 4. Check active lecture
+        const activeLecture =
+            await facultyRepository.getActiveLecture(
+                client,
+                faculty.id,
+                subject.department_id,
+                subject.semester,
+                validated.section
+            );
+
+        if (activeLecture) {
+            throw new Error(
+                "An active lecture already exists for this class."
+            );
+        }
+
+        // 5. Create lecture
+        const lecture =
+            await facultyRepository.createLecture(
+                client,
+                validated,
+                faculty.id,
+                subject.department_id,
+                subject.semester
+            );
+
+        await client.query("COMMIT");
+
+        return {
+
+            success: true,
+
+            message:
+                "Lecture session started successfully.",
+
+            lecture
+
+        };
+
+    } catch (error) {
+
+        await client.query("ROLLBACK");
+
+        throw error;
 
     } finally {
 

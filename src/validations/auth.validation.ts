@@ -112,22 +112,31 @@ export const createLectureSchema = z.object({
 
     subjectId: z.string().uuid(),
 
-    latitude: z.number(),
-
-    longitude: z.number(),
-
-    radius: z.number().positive(),
-
-    startTime: z.string(),
-
-    endTime: z.string(),
-
     departmentId: z.string().uuid(),
 
-    semester: z.number().min(1).max(8),
+    durationMinutes: z
+        .number()
+        .int()
+        .min(1)
+        .max(240),
 
-    section: z.string().min(1)
+    latitude: z.number()
+        .min(-90)
+        .max(90),
 
+    longitude: z.number()
+        .min(-180)
+        .max(180),
+
+    radius: z.number()
+        .int()
+        .positive()
+        .max(1000),
+
+    section: z.string()
+        .trim()
+        .min(1)
+        .max(10)
 });
 
 export type CreateLectureInput =
