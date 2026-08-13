@@ -483,6 +483,12 @@ async createLecture(
     semester: number
 ) {
 
+    console.log("========== CREATE LECTURE ==========");
+
+    console.log("Department ID:", departmentId);
+    console.log("Semester:", semester);
+    console.log("Faculty ID:", facultyId);
+
     const query = `
         INSERT INTO lecture_sessions
         (
@@ -516,19 +522,26 @@ async createLecture(
     `;
 
     const values = [
-        data.subjectId,
-        facultyId,
-        data.latitude,
-        data.longitude,
-        data.radius,
-        data.durationMinutes,
-        departmentId,
-        semester,
-        data.section
+        data.subjectId,       // $1
+        facultyId,            // $2
+        data.latitude,        // $3
+        data.longitude,       // $4
+        data.radius,          // $5
+        data.durationMinutes, // $6
+        departmentId,         // $7 ← from subject
+        semester,             // $8 ← from subject
+        data.section          // $9
     ];
+
+    console.log("INSERT VALUES:", values);
 
     const result =
         await client.query(query, values);
+
+    console.log(
+        "CREATED LECTURE:",
+        result.rows[0]
+    );
 
     return result.rows[0];
 }

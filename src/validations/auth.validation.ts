@@ -112,7 +112,6 @@ export const createLectureSchema = z.object({
 
     subjectId: z.string().uuid(),
 
-    departmentId: z.string().uuid(),
 
     durationMinutes: z
         .number()

@@ -418,13 +418,34 @@ async createLecture(
             );
         }
 
+        // 3. Check subject status
         if (!subject.is_active) {
             throw new Error(
                 "Subject is inactive."
             );
         }
 
-    
+        console.log("========== CREATE LECTURE ==========");
+
+        console.log(
+            "Subject ID:",
+            subject.id
+        );
+
+        console.log(
+            "Department ID:",
+            subject.department_id
+        );
+
+        console.log(
+            "Semester:",
+            subject.semester
+        );
+
+        console.log(
+            "Section:",
+            validated.section
+        );
 
         // 4. Check active lecture
         const activeLecture =
@@ -478,7 +499,6 @@ async createLecture(
     }
 
 }
-
 
 async endLecture(
     facultyUserId: string,
