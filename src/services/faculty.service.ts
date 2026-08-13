@@ -428,9 +428,11 @@ async createLecture(
 
         // 4. Check active lecture
         const activeLecture =
-            await facultyRepository.getActiveLecture(
+            await facultyRepository.getActiveLectures(
                 client,
                 faculty.id,
+                subject.department_id,
+                subject.semester,
                 validated.section
             );
 

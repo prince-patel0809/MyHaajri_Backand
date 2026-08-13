@@ -436,48 +436,44 @@ async getSubjectForLecture(
     return result.rows[0] || null;
 }
 
-// async getActiveLecture(
-//     client: PoolClient,
-//     facultyId: string,
-//     lectureId: string
-// ) {
+async getActiveLectures(
+    client: PoolClient,
+    facultyId: string,
+    departmentId: string,
+    semester: number,
+    section: string
+) {
 
-//     const query = `
-//         SELECT
-//             id,
-//             subject_id,
-//             start_time,
-//             end_time,
-//             status
-//         FROM lecture_sessions
+    const query = `
+        SELECT
+            id,
+            subject_id,
+            start_time,
+            end_time,
+            status
+        FROM lecture_sessions
+        WHERE faculty_id = $1
+        AND department_id = $2
+        AND semester = $3
+        AND section = $4
+        AND status = 'ACTIVE'
+        AND start_time <= CURRENT_TIMESTAMP
+        AND end_time > CURRENT_TIMESTAMP
+        LIMIT 1;
+    `;
 
-//         WHERE faculty_id = $1
+    const result = await client.query(
+        query,
+        [
+            facultyId,
+            departmentId,
+            semester,
+            section
+        ]
+    );
 
-//         AND department_id = $2
-
-//         AND semester = $3
-
-//         AND section = $4
-
-//         AND status = 'ACTIVE'
-
-//         AND start_time <= CURRENT_TIMESTAMP
-
-//         AND end_time > CURRENT_TIMESTAMP
-
-//         LIMIT 1;
-//     `;
-
-//     const result = await client.query(
-//         query,
-//         [
-//             facultyId,
-//             lectureId
-//         ]
-//     );
-
-//     return result.rows[0] || null;
-// }
+    return result.rows[0] || null;
+}
 
 async createLecture(
     client: PoolClient,
