@@ -139,6 +139,14 @@ export const createLectureSchema = z.object({
         .max(10)
 });
 
+export const reactivateLectureSchema = z.object({
+    durationMinutes: z
+        .number()
+        .int()
+        .min(1, "Duration must be at least 1 minute")
+        .max(300, "Duration cannot exceed 5 hours")
+});
+
 export type CreateLectureInput =
     z.infer<typeof createLectureSchema>;
 

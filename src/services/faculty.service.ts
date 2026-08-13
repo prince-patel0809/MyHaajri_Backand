@@ -1,5 +1,5 @@
 import bcrypt from "bcrypt";
-import { addSubjectSchema, createLectureSchema, loginFacultySchema, RegisterFacultyInput, registerFacultySchema } from "../validations/auth.validation";
+import { addSubjectSchema, createLectureSchema, loginFacultySchema, reactivateLectureSchema, RegisterFacultyInput, registerFacultySchema } from "../validations/auth.validation";
 import { pool } from "../config/db";
 import facultyRepository from "../repositories/faculty.repository";
 import { generateAccessToken, generateRefreshToken } from "../utils/jwt";
@@ -647,6 +647,141 @@ async endLecture(
             lecture: endedLecture,
             attendance,
             file: Buffer.from(buffer)
+        };
+
+    } catch (error) {
+
+        await client.query("ROLLBACK");
+
+        throw error;
+
+    } finally {
+
+        client.release();
+
+    }
+
+}
+
+
+async reactivateLecture(
+    facultyUserId: string,
+    lectureId: string,
+    data: any
+) {
+
+    const validated =
+        reactivateLectureSchema
+        .parse(data);
+
+    const client = await pool.connect();
+
+    try {
+
+        await client.query("BEGIN");
+
+        // Get faculty
+        const faculty =
+            await facultyRepository.getFacultyByUserId(
+                client,
+                facultyUserId
+            );
+
+        if (!faculty) {
+            throw new Error("Faculty not found.");
+        }
+
+        // Get lecture
+        const lecture =
+            await facultyRepository.getLectureByIdForFaculty(
+                client,
+                lectureId,
+                faculty.id
+            );
+
+        if (!lecture) {
+            throw new Error(
+                "Lecture not found or you are not authorized."
+            );
+        }
+
+        // Lecture must be inactive
+        if (lecture.status === "ACTIVE") {
+            throw new Error(
+                "Lecture is already active."
+            );
+        }
+
+        // Check another active lecture
+        const activeLecture =
+            await facultyRepository.getActiveLectures(
+                client,
+                faculty.id,
+                lecture.department_id,
+                lecture.semester,
+                lecture.section
+            );
+
+        if (activeLecture) {
+            throw new Error(
+                "You already have an active lecture for this department, semester and section."
+            );
+        }
+
+        // Reactivate
+        const updatedLecture =
+            await facultyRepository.reactivateLecture(
+                client,
+                lectureId,
+                faculty.id,
+                validated.durationMinutes
+            );
+
+        if (!updatedLecture) {
+            throw new Error(
+                "Unable to reactivate lecture."
+            );
+        }
+
+        await client.query("COMMIT");
+
+        return {
+
+            success: true,
+
+            message:
+                "Lecture reactivated successfully.",
+
+            lecture: {
+
+                id: updatedLecture.id,
+
+                subjectId:
+                    updatedLecture.subject_id,
+
+                departmentId:
+                    updatedLecture.department_id,
+
+                semester:
+                    updatedLecture.semester,
+
+                section:
+                    updatedLecture.section,
+
+                status:
+                    updatedLecture.status,
+
+                startTime:
+                    updatedLecture.start_time,
+
+                endTime:
+                    updatedLecture.end_time,
+
+                durationMinutes:
+                    validated.durationMinutes
+
+            }
+
         };
 
     } catch (error) {

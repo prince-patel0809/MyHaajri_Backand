@@ -678,6 +678,74 @@ async getActiveLecture(
     return result.rows[0] || null;
 }
 
+
+async reactivateLecture(
+    client: PoolClient,
+    lectureId: string,
+    facultyId: string,
+    durationMinutes: number
+) {
+
+    const query = `
+        UPDATE lecture_sessions
+        SET
+            status = 'ACTIVE',
+            start_time = CURRENT_TIMESTAMP,
+            end_time = CURRENT_TIMESTAMP
+                + ($3 * INTERVAL '1 minute')
+        WHERE id = $1
+        AND faculty_id = $2
+        AND status = 'INACTIVE'
+
+        RETURNING *;
+    `;
+
+    const result = await client.query(
+        query,
+        [
+            lectureId,
+            facultyId,
+            durationMinutes
+        ]
+    );
+
+    return result.rows[0] || null;
+}
+
+async getLectureByIdForFaculty(
+    client: PoolClient,
+    lectureId: string,
+    facultyId: string
+) {
+
+    const query = `
+        SELECT
+            id,
+            subject_id,
+            faculty_id,
+            department_id,
+            semester,
+            section,
+            status,
+            start_time,
+            end_time
+        FROM lecture_sessions
+        WHERE id = $1
+        AND faculty_id = $2
+        LIMIT 1;
+    `;
+
+    const result = await client.query(
+        query,
+        [
+            lectureId,
+            facultyId
+        ]
+    );
+
+    return result.rows[0] || null;
+}
+
 }
 
 

@@ -235,6 +235,47 @@ async endLecture(
 
 }
 
+async reactivateLecture(
+    req: Request,
+    res: Response
+) {
+
+    try {
+
+        const lectureId = Array.isArray(req.params.lectureId)
+            ? req.params.lectureId[0]
+            : req.params.lectureId;
+
+        if (!lectureId) {
+            return res.status(400).json({
+                success: false,
+                message: "Lecture ID is required."
+            });
+        }
+
+        const result =
+            await facultyService.reactivateLecture(
+                req.user!.userId,
+                lectureId,
+                req.body
+            );
+
+        return res.status(200).json(result);
+
+    } catch (error: any) {
+
+        return res.status(400).json({
+
+            success: false,
+
+            message: error.message
+
+        });
+
+    }
+
+}
+
 }
 
 export default new FacultyController();

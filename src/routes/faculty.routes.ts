@@ -48,4 +48,13 @@ FacultyRouter.post(
     facultyController.endLecture.bind(facultyController)
 );
 
+FacultyRouter.patch(
+    "/lecture/:lectureId/reactivate",
+    authenticate,
+    authorize(["faculty"]),
+    facultyController.reactivateLecture.bind(
+        facultyController
+    )
+);
+
 export default FacultyRouter;
