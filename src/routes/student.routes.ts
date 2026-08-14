@@ -33,5 +33,13 @@ studentRoutes.get(
     studentController.getActiveLectures
 );
 
+studentRoutes.post(
+    "/lecture/:lectureId/mark-attendance",
+    authenticate,
+    authorize(["student"]),
+    studentController.markAttendance.bind(
+        studentController
+    )
+);
 
 export default studentRoutes;

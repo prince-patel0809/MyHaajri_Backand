@@ -410,6 +410,131 @@ class StudentRepository {
     return result.rows;
 }
 
+async getLectureForAttendance(
+    client: PoolClient,
+    lectureId: string,
+    studentUserId: string
+) {
+
+    const query = `
+        SELECT
+            ls.id AS lecture_id,
+            ls.status AS lecture_status,
+            ls.start_time,
+            ls.end_time,
+            ls.latitude AS lecture_latitude,
+            ls.longitude AS lecture_longitude,
+            ls.radius AS lecture_radius,
+            ls.department_id AS lecture_department_id,
+            ls.semester AS lecture_semester,
+            ls.section AS lecture_section,
+
+            s.id AS student_id,
+            s.department_id AS student_department_id,
+            s.semester AS student_semester,
+            s.section AS student_section
+
+        FROM lecture_sessions ls
+
+        JOIN students s
+            ON s.user_id = $2
+
+        WHERE ls.id = $1
+
+        LIMIT 1;
+    `;
+
+    const result = await client.query(
+        query,
+        [
+            lectureId,
+            studentUserId
+        ]
+    );
+
+    return result.rows[0] || null;
+}
+
+async getAttendanceForLecture(
+    client: PoolClient,
+    lectureId: string,
+    studentId: string
+) {
+
+    const query = `
+        SELECT
+            id,
+            status,
+            marked_at
+        FROM attendance
+        WHERE lecture_id = $1
+        AND student_id = $2
+        LIMIT 1;
+    `;
+
+    const result = await client.query(
+        query,
+        [
+            lectureId,
+            studentId
+        ]
+    );
+
+    return result.rows[0] || null;
+}
+
+
+async markAttendance(
+    client: PoolClient,
+    lectureId: string,
+    studentId: string,
+    latitude: number,
+    longitude: number,
+    deviceId: string,
+    distance: number
+) {
+
+    const query = `
+        INSERT INTO attendance
+        (
+            lecture_id,
+            student_id,
+            status,
+            marked_at,
+            latitude,
+            longitude,
+            device_id,
+            distance
+        )
+        VALUES
+        (
+            $1,
+            $2,
+            'PRESENT',
+            CURRENT_TIMESTAMP,
+            $3,
+            $4,
+            $5,
+            $6
+        )
+        RETURNING *;
+    `;
+
+    const result = await client.query(
+        query,
+        [
+            lectureId,
+            studentId,
+            latitude,
+            longitude,
+            deviceId,
+            distance
+        ]
+    );
+
+    return result.rows[0];
+}
+
 
 }
 

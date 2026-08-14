@@ -146,6 +146,22 @@ export const reactivateLectureSchema = z.object({
         .max(300, "Duration cannot exceed 5 hours")
 });
 
+export const markAttendanceSchema = z.object({
+    latitude: z.coerce.number()
+        .min(-90)
+        .max(90),
+
+    longitude: z.coerce.number()
+        .min(-180)
+        .max(180),
+
+    deviceId: z.string()
+        .min(1)
+});
+
+export type MarkAttendanceInput =
+    z.infer<typeof markAttendanceSchema>;
+
 export type CreateLectureInput =
     z.infer<typeof createLectureSchema>;
 

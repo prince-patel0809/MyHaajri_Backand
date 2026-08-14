@@ -87,6 +87,41 @@ class StudentController {
 };
 
 
+async markAttendance(
+    req: Request,
+    res: Response,
+    next: NextFunction
+): Promise<void> {
+
+    try {
+
+        const { lectureId } = req.params;
+
+        if (!lectureId) {
+            res.status(400).json({
+                success: false,
+                message: "Lecture ID is required."
+            });
+            return;
+        }
+
+        const result =
+            await studentService.markAttendance(
+                req.user!.userId,
+                Array.isArray(lectureId) ? lectureId[0] : lectureId,
+                req.body
+            );
+
+        res.status(200).json(result);
+
+    } catch (error) {
+
+        next(error);
+
+    }
+}
+
+
 
 
 
