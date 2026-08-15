@@ -691,6 +691,57 @@ async getActiveLecture(
     return result.rows[0] || null;
 }
 
+async createLectureFromExisting(
+    client: PoolClient,
+    lectureId: string,
+    durationMinutes: number
+) {
+
+    const query = `
+        INSERT INTO lecture_sessions
+        (
+            subject_id,
+            faculty_id,
+            latitude,
+            longitude,
+            radius,
+            start_time,
+            end_time,
+            status,
+            department_id,
+            semester,
+            section
+        )
+        SELECT
+            subject_id,
+            faculty_id,
+            latitude,
+            longitude,
+            radius,
+            CURRENT_TIMESTAMP,
+            CURRENT_TIMESTAMP +
+                ($2 * INTERVAL '1 minute'),
+            'ACTIVE',
+            department_id,
+            semester,
+            section
+        FROM lecture_sessions
+        WHERE id = $1
+
+        RETURNING *;
+    `;
+
+    const result = await client.query(
+        query,
+        [
+            lectureId,
+            durationMinutes
+        ]
+    );
+
+    return result.rows[0] || null;
+}
+
 
 async reactivateLecture(
     client: PoolClient,

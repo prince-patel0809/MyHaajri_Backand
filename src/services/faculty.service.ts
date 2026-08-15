@@ -607,8 +607,7 @@ async endLecture(
 
         // Headers
         worksheet.addRow([]);
-
-       worksheet.addRow([
+worksheet.addRow([
     "Enrollment Number",
     "Student Name",
     "Email",
@@ -616,9 +615,7 @@ async endLecture(
     "Section",
     "Status",
     "Marked At",
-    "Latitude",
-    "Longitude",
-    "Device ID"
+    "Distance (m)"
 ]);
 
         const headerRow =
@@ -631,7 +628,7 @@ async endLecture(
         // Attendance rows
         for (const student of attendance) {
 
-    worksheet.addRow([
+   worksheet.addRow([
         student.enrollment_number,
         student.student_name,
         student.email,
@@ -639,26 +636,22 @@ async endLecture(
         student.section,
         student.status,
         student.marked_at,
-        student.latitude,
-        student.longitude,
-        student.device_id
+        student.distance
     ]);
 
 }
 
         // Column widths
         worksheet.columns = [
-            { width: 20 },
-            { width: 25 },
-            { width: 30 },
-            { width: 12 },
-            { width: 12 },
-            { width: 15 },
-            { width: 25 },
-            { width: 15 },
-            { width: 15 },
-            { width: 18 }
-        ];
+    { width: 20 }, // Enrollment Number
+    { width: 25 }, // Student Name
+    { width: 30 }, // Email
+    { width: 12 }, // Semester
+    { width: 12 }, // Section
+    { width: 15 }, // Status
+    { width: 25 }, // Marked At
+    { width: 18 }  // Distance
+];
 
         const buffer =
             await workbook.xlsx.writeBuffer();
@@ -750,10 +743,9 @@ async reactivateLecture(
 
         // Reactivate
         const updatedLecture =
-            await facultyRepository.reactivateLecture(
+            await facultyRepository.createLectureFromExisting(
                 client,
                 lectureId,
-                faculty.id,
                 validated.durationMinutes
             );
 
