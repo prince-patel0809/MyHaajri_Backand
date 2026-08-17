@@ -810,9 +810,58 @@ async getLectureByIdForFaculty(
     return result.rows[0] || null;
 }
 
+// get subjects of the Faculty
+async getFacultySubjects(
+    client: PoolClient,
+    facultyId: string
+) {
+
+    const query = `
+        SELECT
+            s.id AS subject_id,
+            s.name AS subject_name,
+            s.code AS subject_code,
+
+            d.id AS department_id,
+            d.department_name,
+
+            ls.semester,
+            ls.section,
+
+            COUNT(ls.id) AS total_lectures,
+
+            MAX(ls.start_time) AS last_lecture_date
+
+        FROM lecture_sessions ls
+
+        JOIN subjects s
+            ON ls.subject_id = s.id
+
+        JOIN departments d
+            ON ls.department_id = d.id
+
+        WHERE ls.faculty_id = $1
+
+        GROUP BY
+            s.id,
+            s.name,
+            s.code,
+            d.id,
+            d.department_name,
+            ls.semester,
+            ls.section
+
+        ORDER BY
+            MAX(ls.start_time) DESC;
+    `;
+
+    const result = await client.query(
+        query,
+        [facultyId]
+    );
+
+    return result.rows;
 }
-
-
-
+}
 
 export default new FacultyRepository();

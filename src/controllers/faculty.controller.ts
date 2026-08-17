@@ -276,6 +276,31 @@ async reactivateLecture(
 
 }
 
+
+// get subjects by faculty
+async getFacultySubjects(
+    req: Request,
+    res: Response,
+    next: NextFunction
+): Promise<void> {
+
+    try {
+
+        const result =
+            await facultyService.getFacultySubjects(
+                req.user!.userId
+            );
+
+        res.status(200).json(result);
+
+    } catch (error) {
+
+        next(error);
+
+    }
+
+}
+
 }
 
 export default new FacultyController();

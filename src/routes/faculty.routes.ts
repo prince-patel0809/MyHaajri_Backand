@@ -57,4 +57,13 @@ FacultyRouter.patch(
     )
 );
 
+FacultyRouter.get(
+    "/lecture/subjects",
+    authenticate,
+    authorize(["faculty"]),
+    facultyController.getFacultySubjects.bind(
+        facultyController
+    )
+);
+
 export default FacultyRouter;

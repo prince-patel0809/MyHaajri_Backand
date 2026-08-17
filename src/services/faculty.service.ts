@@ -811,6 +811,53 @@ async reactivateLecture(
 }
 
 
+// get subjects by faculty
+async getFacultySubjects(
+    userId: string
+) {
+
+    const client = await pool.connect();
+
+    try {
+
+        // Get faculty using logged-in user
+        const faculty =
+    await facultyRepository.getFacultyByUserId(
+        client,
+        userId
+    );
+
+if (!faculty) {
+    throw new Error(
+        "Faculty profile not found."
+    );
+}
+
+const subjects =
+    await facultyRepository.getFacultySubjects(
+        client,
+        faculty.id
+    );
+        return {
+
+            success: true,
+
+            message:
+                "Faculty subjects fetched successfully.",
+
+            data: subjects
+
+        };
+
+    } finally {
+
+        client.release();
+
+    }
+
+}
+
+
 
 
 
