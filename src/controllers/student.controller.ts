@@ -122,6 +122,30 @@ async markAttendance(
 }
 
 
+// student attendance history
+async getAttendanceHistory(
+    req: Request,
+    res: Response,
+    next: NextFunction
+) {
+
+    try {
+
+        const result =
+            await studentService.getAttendanceHistory(
+                req.user!.userId
+            );
+
+        res.status(200).json(result);
+
+    } catch (error) {
+
+        next(error);
+
+    }
+}
+
+
 
 
 

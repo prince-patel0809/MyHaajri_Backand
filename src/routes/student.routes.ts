@@ -42,4 +42,12 @@ studentRoutes.post(
     )
 );
 
+studentRoutes.get(
+    "/attendance-history",
+    authenticate,
+    authorize(["student"]),
+    studentController.getAttendanceHistory.bind(
+        studentController
+    )
+);
 export default studentRoutes;

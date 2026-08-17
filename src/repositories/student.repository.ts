@@ -536,6 +536,69 @@ async markAttendance(
 }
 
 
+// Attendace History for Student
+async getAttendanceHistories(
+    client: PoolClient,
+    studentUserId: string
+) {
+
+    const query = `
+        SELECT
+            ls.id AS lecture_id,
+
+            s.name AS subject_name,
+            s.code AS subject_code,
+
+            d.department_name,
+
+            ls.semester,
+            ls.section,
+
+            ls.start_time,
+            ls.end_time,
+
+            COALESCE(
+                a.status,
+                'ABSENT'
+            ) AS attendance_status,
+
+            a.marked_at,
+            a.distance
+
+        FROM lecture_sessions ls
+
+        JOIN students st
+            ON st.department_id = ls.department_id
+            AND st.semester = ls.semester
+            AND st.section = ls.section
+
+        JOIN subjects s
+            ON ls.subject_id = s.id
+
+        JOIN departments d
+            ON ls.department_id = d.id
+
+        LEFT JOIN attendance a
+            ON a.lecture_id = ls.id
+            AND a.student_id = st.id
+
+        WHERE st.user_id = $1
+
+        AND ls.status = 'INACTIVE'
+
+        ORDER BY
+            ls.start_time DESC;
+    `;
+
+    const result = await client.query(
+        query,
+        [studentUserId]
+    );
+
+    return result.rows;
+}
+
+
 }
 
 export const studentRepository = new StudentRepository();

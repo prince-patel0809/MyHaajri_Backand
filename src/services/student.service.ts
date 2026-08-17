@@ -426,6 +426,36 @@ async markAttendance(
 }
 
 
+// Attendace History
+async getAttendanceHistory(
+    studentUserId: string
+) {
+
+    const client = await pool.connect();
+
+    try {
+
+        const history =
+            await studentRepository.getAttendanceHistories(
+                client,
+                studentUserId
+            );
+
+        return {
+            success: true,
+            message:
+                "Attendance history fetched successfully.",
+            data: history
+        };
+
+    } finally {
+
+        client.release();
+
+    }
+}
+
+
 
 
 
