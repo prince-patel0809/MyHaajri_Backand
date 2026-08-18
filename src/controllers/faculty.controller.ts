@@ -301,6 +301,44 @@ async getFacultySubjects(
 
 }
 
+// lecture history by subject of facuty
+async getSubjectDetails(
+    req: Request,
+    res: Response,
+    next: NextFunction
+): Promise<void> {
+
+    try {
+
+        const subjectId = Array.isArray(req.params.subjectId)
+            ? req.params.subjectId[0]
+            : req.params.subjectId;
+
+        if (!subjectId) {
+
+            res.status(400).json({
+                success: false,
+                message: "Subject ID is required."
+            });
+
+            return;
+        }
+
+        const result =
+            await facultyService.getSubjectDetails(
+                req.user!.userId,
+                subjectId
+            );
+
+        res.status(200).json(result);
+
+    } catch (error) {
+
+        next(error);
+
+    }
+}
+
 }
 
 export default new FacultyController();

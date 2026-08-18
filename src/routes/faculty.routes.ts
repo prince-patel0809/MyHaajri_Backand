@@ -66,4 +66,13 @@ FacultyRouter.get(
     )
 );
 
+FacultyRouter.get(
+    "/subjects/:subjectId",
+    authenticate,
+    authorize(["faculty"]),
+    facultyController.getSubjectDetails.bind(
+        facultyController
+    )
+);
+
 export default FacultyRouter;

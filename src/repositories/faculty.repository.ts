@@ -862,6 +862,174 @@ async getFacultySubjects(
 
     return result.rows;
 }
+
+// lecture history for a subject
+async getSubjectDetails(
+    client: PoolClient,
+    facultyId: string,
+    subjectId: string
+) {
+
+    // -----------------------------------------
+    // 1. Get subject information
+    // -----------------------------------------
+
+    const subjectQuery = `
+        SELECT
+            s.id AS subject_id,
+            s.name AS subject_name,
+            s.code AS subject_code,
+
+            d.id AS department_id,
+            d.department_name,
+
+            s.semester
+
+        FROM subjects s
+
+        JOIN departments d
+            ON s.department_id = d.id
+
+        WHERE s.id = $1
+
+        AND EXISTS (
+            SELECT 1
+            FROM lecture_sessions ls
+            WHERE ls.subject_id = s.id
+            AND ls.faculty_id = $2
+        )
+
+        LIMIT 1;
+    `;
+
+    const subjectResult = await client.query(
+        subjectQuery,
+        [
+            subjectId,
+            facultyId
+        ]
+    );
+
+    if (subjectResult.rows.length === 0) {
+        return null;
+    }
+
+    const subject = subjectResult.rows[0];
+
+
+    // -----------------------------------------
+    // 2. Get active lectures
+    // -----------------------------------------
+
+    const activeLectureQuery = `
+        SELECT
+            ls.id AS lecture_id,
+
+            ls.start_time,
+            ls.end_time,
+
+            ls.status,
+
+            ls.latitude,
+            ls.longitude,
+            ls.radius,
+
+            ls.department_id,
+            ls.semester,
+            ls.section,
+
+            COUNT(a.id) AS present_count
+
+        FROM lecture_sessions ls
+
+        LEFT JOIN attendance a
+            ON a.lecture_id = ls.id
+            AND a.status = 'PRESENT'
+
+        WHERE ls.subject_id = $1
+        AND ls.faculty_id = $2
+        AND ls.status = 'ACTIVE'
+
+        GROUP BY
+            ls.id
+
+        ORDER BY
+            ls.start_time DESC;
+    `;
+
+    const activeLectureResult =
+        await client.query(
+            activeLectureQuery,
+            [
+                subjectId,
+                facultyId
+            ]
+        );
+
+
+    // -----------------------------------------
+    // 3. Get lecture history
+    // -----------------------------------------
+
+    const lectureHistoryQuery = `
+        SELECT
+            ls.id AS lecture_id,
+
+            ls.start_time,
+            ls.end_time,
+
+            ls.status,
+
+            ls.department_id,
+            ls.semester,
+            ls.section,
+
+            COUNT(a.id)
+                FILTER (
+                    WHERE a.status = 'PRESENT'
+                ) AS present_count,
+
+            COUNT(a.id)
+                FILTER (
+                    WHERE a.status = 'ABSENT'
+                ) AS absent_count
+
+        FROM lecture_sessions ls
+
+        LEFT JOIN attendance a
+            ON a.lecture_id = ls.id
+
+        WHERE ls.subject_id = $1
+        AND ls.faculty_id = $2
+
+        GROUP BY
+            ls.id
+
+        ORDER BY
+            ls.start_time DESC;
+    `;
+
+    const lectureHistoryResult =
+        await client.query(
+            lectureHistoryQuery,
+            [
+                subjectId,
+                facultyId
+            ]
+        );
+
+
+    return {
+        subject,
+        activeLectures:
+            activeLectureResult.rows,
+        lectures:
+            lectureHistoryResult.rows
+    };
+}
+
+
+
 }
 
 export default new FacultyRepository();

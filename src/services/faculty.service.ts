@@ -857,6 +857,60 @@ const subjects =
 
 }
 
+// lecture history by faculty
+
+async getSubjectDetails(
+    userId: string,
+    subjectId: string
+) {
+
+    const client = await pool.connect();
+
+    try {
+
+        // 1. Get faculty
+        const faculty =
+            await facultyRepository.getFacultyByUserId(
+                client,
+                userId
+            );
+
+        if (!faculty) {
+            throw new Error(
+                "Faculty profile not found."
+            );
+        }
+
+        // 2. Get subject details
+        const result =
+            await facultyRepository.getSubjectDetails(
+                client,
+                faculty.id,
+                subjectId
+            );
+
+        if (!result) {
+            throw new Error(
+                "Subject not found or you are not authorized to access this subject."
+            );
+        }
+
+        return {
+            success: true,
+
+            message:
+                "Subject details fetched successfully.",
+
+            data: result
+        };
+
+    } finally {
+
+        client.release();
+
+    }
+}
+
 
 
 
