@@ -75,4 +75,13 @@ FacultyRouter.get(
     )
 );
 
+FacultyRouter.get(
+    "/lecture/:lectureId/attendance/excel",
+    authenticate,
+    authorize(["faculty"]),
+    facultyController.generateLectureExcel.bind(
+        facultyController
+    )
+);
+
 export default FacultyRouter;

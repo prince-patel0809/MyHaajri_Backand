@@ -1,5 +1,8 @@
 import { NextFunction, Request, Response } from "express";
 import facultyService from "../services/faculty.service";
+import {
+    generateLectureAttendanceExcel
+} from "../utils/excel.util";
 
 
 class FacultyController {
@@ -331,6 +334,72 @@ async getSubjectDetails(
             );
 
         res.status(200).json(result);
+
+    } catch (error) {
+
+        next(error);
+
+    }
+}
+
+// lecuture history excel
+async generateLectureExcel(
+    req: Request,
+    res: Response,
+    next: NextFunction
+): Promise<void> {
+
+    try {
+
+        const { lectureId } = req.params;
+
+        if (!lectureId || Array.isArray(lectureId)) {
+            res.status(400).json({
+                success: false,
+                message: "Lecture ID is required."
+            });
+
+            return;
+        }
+
+        const result =
+            await facultyService.generateLectureExcel(
+                req.user!.userId,
+                lectureId
+            );
+
+        const workbook =
+            await generateLectureAttendanceExcel(
+                result.lecture,
+                result.attendance
+            );
+
+        const buffer =
+            await workbook.xlsx.writeBuffer();
+
+        const subjectCode =
+            result.lecture.subject_code
+                .replace(/[^a-zA-Z0-9-_]/g, "_");
+
+        const date =
+            new Date(result.lecture.start_time)
+                .toISOString()
+                .split("T")[0];
+
+        const filename =
+            `${subjectCode}_Attendance_${date}.xlsx`;
+
+        res.setHeader(
+            "Content-Type",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        );
+
+        res.setHeader(
+            "Content-Disposition",
+            `attachment; filename="${filename}"`
+        );
+
+        res.send(buffer);
 
     } catch (error) {
 

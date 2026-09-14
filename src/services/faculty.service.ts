@@ -911,6 +911,53 @@ async getSubjectDetails(
     }
 }
 
+// excel history lectures
+async generateLectureExcel(
+    facultyUserId: string,
+    lectureId: string
+) {
+    const client = await pool.connect();
+
+    try {
+        const faculty =
+            await facultyRepository.getFacultyByUserId(
+                client,
+                facultyUserId
+            );
+
+        if (!faculty) {
+            throw new Error("Faculty profile not found.");
+        }
+
+        const lecture =
+            await facultyRepository.getLectureForExcel(
+                client,
+                faculty.id,
+                lectureId
+            );
+
+        if (!lecture) {
+            throw new Error(
+                "Lecture not found or you are not authorized to access this lecture."
+            );
+        }
+
+        const attendance =
+            await facultyRepository.getLectureAttendance(
+                client,
+                lectureId
+            );
+
+        return {
+            lecture,
+            attendance
+        };
+
+    } finally {
+        client.release();
+    }
+}
+
 
 
 

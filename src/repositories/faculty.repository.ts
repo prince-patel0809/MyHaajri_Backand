@@ -1029,6 +1029,52 @@ async getSubjectDetails(
 }
 
 
+// history lectures excel
+
+async getLectureForExcel(
+    client: PoolClient,
+    facultyId: string,
+    lectureId: string
+) {
+    const query = `
+        SELECT
+            ls.id AS lecture_id,
+            ls.start_time,
+            ls.end_time,
+            ls.status,
+
+            s.id AS subject_id,
+            s.name AS subject_name,
+            s.code AS subject_code,
+
+            d.department_name,
+
+            ls.semester,
+            ls.section
+
+        FROM lecture_sessions ls
+
+        JOIN subjects s
+            ON s.id = ls.subject_id
+
+        JOIN departments d
+            ON d.id = ls.department_id
+
+        WHERE ls.id = $1
+        AND ls.faculty_id = $2
+
+        LIMIT 1;
+    `;
+
+    const result = await client.query(query, [
+        lectureId,
+        facultyId
+    ]);
+
+    return result.rows[0] || null;
+}
+
+
 
 }
 
